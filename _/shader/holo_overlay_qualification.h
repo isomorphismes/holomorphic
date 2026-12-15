@@ -67,7 +67,10 @@ static bool holo_overlay_pose(struct engine *engine, unsigned scenario) {
     memset(engine->holomorphic_coefficients, 0, sizeof(engine->holomorphic_coefficients));
     engine->zero_count = 1;
     engine->pole_count = 1;
-    engine->zoom = scenario == 10 ? 0.12f : 1.0f;
+    engine->zoom = 1.0f;
+    if (scenario == 10 &&
+        (!holomorphic_pinch(engine->width, engine->height, 1.0f, 100.0f, 12.0f,
+                            &engine->zoom) || engine->zoom != 0.12f)) return false;
     engine->placement_kind = scenario % 2u == 0u ? PLACEMENT_ZERO : PLACEMENT_POLE;
     engine->holomorphic_coefficients[0][0] = 0.03125f;
     engine->holomorphic_coefficients[1][1] = -0.015625f;

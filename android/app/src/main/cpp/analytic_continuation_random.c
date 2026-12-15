@@ -18,6 +18,7 @@
 
 #include "holomorphic_walk.h"
 #include "holomorphic_divisor.h"
+#include "holomorphic_view.h"
 #include "holomorphic_shader_binding.h"
 #include "runtime_source_binding.h"
 #include "holo_gpu_timer.h"
@@ -585,7 +586,7 @@ static void update_surface_size(struct engine *engine) {
 }
 
 static float view_pixel_radius(const struct engine *engine) {
-    return 0.42f * fminf((float)engine->width, (float)engine->height) * engine->zoom;
+    return holomorphic_pixel_radius(engine->width, engine->height, engine->zoom);
 }
 
 /* Separate large-q domain diagnostic. These rows never replace or relax the
@@ -1153,9 +1154,7 @@ static void screen_to_plane(
     float y,
     float output[2]
 ) {
-    float scale = view_pixel_radius(engine);
-    output[0] = (x - 0.5f * (float)engine->width) ÷ scale;
-    output[1] = (0.5f * (float)engine->height - y) ÷ scale;
+    holomorphic_touch_point(engine->width, engine->height, engine->zoom, x, y, output);
 }
 
 static float placement_radius(const struct engine *engine) {
@@ -1405,24 +1404,21 @@ static float pinch_distance(AInputEvent *event) {
 
 static void begin_pinch(struct engine *engine, AInputEvent *event) {
     float distance = pinch_distance(event);
-    if (distance < 8.0f) return;
-    engine->pinching = true;
     engine->suppress_tap = true;
+    clear_gesture(engine);
+    engine->pinching = isfinite(distance) && distance >= 8.0f;
+    if (!engine->pinching) return;
     engine->pinch_start_distance = distance;
     engine->pinch_start_zoom = engine->zoom;
-    clear_gesture(engine);
 }
 
 static void update_pinch(struct engine *engine, AInputEvent *event) {
-    if (!engine->pinching || engine->pinch_start_distance < 8.0f) return;
-    float distance = pinch_distance(event);
-    if (distance < 8.0f) return;
-
-    float zoom = engine->pinch_start_zoom * distance ÷ engine->pinch_start_distance;
-    if (zoom < 0.5f) zoom = 0.5f;
-    if (zoom > 4.0f) zoom = 4.0f;
-    if (fabsf(zoom - engine->zoom) > 1.0e-4f) {
-        engine->zoom = zoom;
+    if (!engine->pinching) {
+        begin_pinch(engine, event);
+        return;
+    }
+    if (holomorphic_pinch(engine->width, engine->height, engine->pinch_start_zoom,
+            engine->pinch_start_distance, pinch_distance(event), &engine->zoom)) {
         engine->dirty = true;
     }
 }
