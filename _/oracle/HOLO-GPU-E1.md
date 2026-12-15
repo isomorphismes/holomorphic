@@ -29,6 +29,15 @@ the viewer changes the viewport. The host evaluates the deterministic hash in
 binary64 and uploads binary32 positions once per frame, so different GPU sin
 implementations no longer choose different pole locations.
 
+Pinch scales the original view by the ratio of finger spans. Only the
+camera changes. The same transform maps taps and dragging back to world
+coordinates. The host test projects all 24 orbits at 0.12× in portrait,
+landscape and square views. The overlay qualification obtains that view
+through the production pinch operation. A degenerate gesture or a scale
+outside the finite range of the radius, reciprocal, or degree-five
+coefficient budget leaves the previous camera intact. Finiteness does
+not establish adequate sampling or phase accuracy at extreme scales.
+
 The shader computes `log(max(abs(dx),abs(dy)))` plus the logarithm of a scaled
 unit-size squared radius. It does not form a product of factors or square large
 or tiny unscaled coordinates. At an actual singularity it records signed order
@@ -46,11 +55,28 @@ binary64 reference by approximately pi while logarithmic modulus passed. Both
 an upward vertical factor and a leftward horizontal factor occur in that sample;
 the combined observation does not identify which intrinsic endpoint lost its
 quadrant. The maintained phase function now handles all four exact coordinate
-axes explicitly and supplies safe positive-axis operands to the general atan
-call even if a backend evaluates unused branches. It uses no epsilon and keeps
-non-axis evaluation unchanged. The original 34 probes, separate large-q
+axes explicitly and supplies a positive second operand to the atan call
+even if a backend evaluates unused branches. The original 34 probes, separate large-q
 protocol and all independent tolerances remain unchanged. Fresh actual GPU
 readbacks must qualify the repair; diagnostic generation alone is insufficient.
+
+The large-q displaced pair also exposes a diagonal problem. At (1000,1000)
+the zero at the origin and pole at (0.04,0) have arguments on and just
+above the diagonal. Subtracting the old Mesa angles gave a phase increment
+of about -0.00002658 instead of -0.00002000. For each normalized factor,
+reflect and exchange coordinates to obtain major >= minor >= 0. Above
+pi/8, use the angle of (major + minor, minor - major) plus pi/4. Below
+that boundary, use (major, minor) directly. Restore the original octant,
+with exact decisions at zero and equal magnitudes. This keeps the atan
+argument close to the positive axis. Neither the divisor nor the Wegert
+palette changes. Pass the normalized direction once to the phase and log
+calculation so the generated shader shares the two guarded divisions.
+
+For a normal binary32 value q, half the distance to the closer neighbor
+is at least |q| times 2^-25. A smaller nonzero correction rounds away
+under round-to-nearest. Reject it directly as well as testing equality of
+the computed sum to q. The raw output may still be unrepresentable when
+the separate periodic display coordinates retain the correction.
 
 The raw numerical output still uses binary32 on this backend. A large entire
 term can exceed its ability to retain a small divisor contribution. The colour

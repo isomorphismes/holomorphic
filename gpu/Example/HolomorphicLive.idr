@@ -35,37 +35,42 @@ holomorphic_q5 point coefficients =
                   (complex_multiply u
                     (add_components c4 (complex_multiply u c5))))))))
 
-||| The four exact axes have known phases. Handle them explicitly so an
-||| implementation of atan2 cannot lose a quadrant at an axis. No epsilon
-||| changes the direction. Safe positive-axis operands are formed before the
-||| intrinsic call, including when a backend evaluates unused branches.
+||| A small separation between two factors must survive even when their
+||| angles straddle a diagonal. Fold into [0, pi/4], then rotate by pi/4
+||| above tan(pi/8). The residual angle stays within +/- pi/8. The larger
+||| component is positive because direction is scaled or the safe (1,0).
+octant_phase : Double -> Double -> Double
+octant_phase major minor =
+  let rotate : Double
+      rotate = if minor > 0.41421356237309505 * major then 1.0 else 0.0
+      residual = atan2F (minor - rotate * major) (major + rotate * minor)
+   in if minor == 0.0 then 0.0
+      else if minor == major then 0.7853981633974483
+      else residual + rotate * 0.7853981633974483
+
+||| Recover the original quadrant, including the four exact axes.
+||| Function arguments share the computed angle across reflected cases.
+restore_quadrant : Double -> Double -> Double -> Double
+restore_quadrant real_part imaginary_part angle =
+  let above = if real_part < 0.0 then 3.141592653589793 - angle else angle
+   in if imaginary_part < 0.0 then -above else above
+
 direction_phase : ShaderFloatTuple 2 -> Double
 direction_phase direction =
-  let real_component : Double
-      real_component = x direction
-      imaginary_component : Double
-      imaginary_component = y direction
-      vertical_axis : Bool
-      vertical_axis = real_component == 0.0
-      horizontal_axis : Bool
-      horizontal_axis = imaginary_component == 0.0
-      safe_real_component : Double
-      safe_real_component = if vertical_axis then 1.0
-                            else if horizontal_axis then 1.0
-                            else real_component
-      safe_imaginary_component : Double
-      safe_imaginary_component = if vertical_axis then 0.0
-                                 else if horizontal_axis then 0.0
-                                 else imaginary_component
-      ordinary_phase = atan2F safe_imaginary_component safe_real_component
-   in if vertical_axis
-         then if imaginary_component > 0.0 then 1.5707963267948966
-              else if imaginary_component < 0.0 then -1.5707963267948966
-              else 0.0
-         else if horizontal_axis
-                 then if real_component < 0.0 then 3.141592653589793
-                      else 0.0
-                 else ordinary_phase
+  let horizontal = absF (x direction)
+      vertical = absF (y direction)
+      acute = octant_phase (maxF horizontal vertical) (minF horizontal vertical)
+      angle = if horizontal < vertical then 1.5707963267948966 - acute else acute
+   in restore_quadrant (x direction) (y direction) angle
+
+||| Share the normalized direction across phase and both dot operands.
+||| Repeating a lifted local definition duplicates the guarded divisions.
+measure_direction : ShaderFloatTuple 2 -> Double -> Bool -> Double -> ShaderFloatTuple 3
+measure_direction direction safe_largest regular order =
+  let phase = direction_phase direction
+      log_radius = logF safe_largest + 0.5 * logF (component_product_sum direction direction)
+      singular_order = if regular then 0.0 else order
+   in vec3 (order * phase) (order * log_radius) singular_order
 
 ||| Input is an algebraically reduced divisor: (world x, world y, signed
 ||| integer multiplicity). The host groups exact coordinates including all 24
@@ -89,11 +94,7 @@ factor_measure_stable point factor =
       direction = if regular then vec2 (x delta / safe_largest)
                                          (y delta / safe_largest)
                              else vec2 1.0 0.0
-      phase = direction_phase direction
-      log_radius = logF safe_largest + 0.5 * logF (component_product_sum direction direction)
-      order = z factor
-      singular_order = if regular then 0.0 else order
-   in vec3 (order * phase) (order * log_radius) singular_order
+   in measure_direction direction safe_largest regular (z factor)
 
 covering
 divisor_measure_from : ShaderFloatTuple 2 -> Double -> SArray 96 (ShaderFloatTuple 3) ->
@@ -120,13 +121,15 @@ finite_marker : Double -> Double
 finite_marker value =
   if absF value <= 3.4028234663852886e38 then 1.0 else 0.0
 
-||| This is a rejection check, not an error bound or permission to widen a
-||| tolerance. In particular, independent many-factor comparison remains
-||| necessary even when a nonzero contribution was not erased completely.
+||| A nonzero term smaller than |entire| times 2^-25 is below even the
+||| smaller half-step at a binary32 binade boundary. Check it directly:
+||| a floating optimizer can simplify the rounded-sum comparison. Keep
+||| equality as well for other erased terms. This is only a rejection test.
 addition_marker : Double -> Double -> Double -> Double
 addition_marker entire divisor result =
   if absF divisor > 0.0
-     then if result == entire then 0.0 else 1.0
+     then if absF divisor < absF entire * 0.0000000298023223876953125 then 0.0
+          else if result == entire then 0.0 else 1.0
      else 1.0
 
 numerical_measure : ShaderFloatTuple 3 -> ShaderFloatTuple 2 -> ShaderFloatTuple 4
