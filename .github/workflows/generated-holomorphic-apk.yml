@@ -28,9 +28,9 @@ jobs:
     uses: ./.github/workflows/ick-compilers.yml
 
   generated-fragment:
-    uses: isomorphisms/flexible-pipes/.github/workflows/holomorphic-gpu-repair-01.yml@2a8b9befe29463b3fc5d00ef9e11145bbaed05d5
+    uses: isomorphisms/flexible-pipes/.github/workflows/holomorphic-gpu-repair-01.yml@539e6eb0f3d9d9c74e6219e5ce3d5d019c58f94e
     with:
-      control-head: 2a8b9befe29463b3fc5d00ef9e11145bbaed05d5
+      control-head: 539e6eb0f3d9d9c74e6219e5ce3d5d019c58f94e
       application-head: ${{ github.event.pull_request.head.sha || github.sha }}
 
   generated-apk:
