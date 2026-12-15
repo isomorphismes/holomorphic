@@ -40,7 +40,7 @@ if (not ready) {
   exit 1
 }
 test "$(timeout 5s adb shell pidof -s "$package" | tr -d '\r')" = "$process"
-grep -Fq 'holomorphic field started with 3 workers' "$log"
+grep -Fq 'holomorphic field started with analytic motion mode=1 degree=6 fixed_poles=24' "$log"
 grep -Fq 'holomorphic field ready:' "$log"
 grep -Fq 'zeros=1 poles=1' "$log"
 grep -Fq 'holomorphic field first frame:' "$log"

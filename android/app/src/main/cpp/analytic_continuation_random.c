@@ -19,6 +19,7 @@
 #include "holomorphic_walk.h"
 #include "holomorphic_divisor.h"
 #include "holomorphic_view.h"
+#include "holomorphic_motion.h"
 #include "holomorphic_shader_binding.h"
 #include "runtime_source_binding.h"
 #include "holo_gpu_timer.h"
@@ -71,6 +72,10 @@ struct engine {
     GLint pole_positions_location;
     GLint remote_pole_positions_location;
     GLint holomorphic_coefficients_location;
+    GLint field_mode_location;
+    GLint series_count_location;
+    GLint series_location;
+    GLint paused_location;
     GLint divisor_count_location;
     GLint divisor_factors_location;
     GLint remote_pole_time_location;
@@ -89,6 +94,9 @@ struct engine {
     float holomorphic_coefficients[HOLOMORPHIC_WALK_COEFFICIENT_COUNT][2];
     float deformation_velocity[HOLOMORPHIC_WALK_COEFFICIENT_COUNT][2];
     float remote_pole_time;
+    struct holomorphic_motion analytic;
+    double scrub_start_time;
+    bool scrubbing;
     double deformation_last_time;
     double deformation_last_publish;
     double deformation_last_log;
@@ -163,6 +171,11 @@ static void initialize_state(struct engine *engine) {
     memset(engine->holomorphic_coefficients, 0, sizeof(engine->holomorphic_coefficients));
     memset(engine->deformation_velocity, 0, sizeof(engine->deformation_velocity));
     engine->remote_pole_time = 0.0f;
+    engine->analytic = (struct holomorphic_motion){
+        .mode = HOLOMORPHIC_REQUIRE_GENERATED_SHADER ? ENTIRE_LOG : REFERENCE_WALK,
+        .degree = 6
+    };
+    engine->scrubbing = false;
     engine->deformation_last_time = monotonic_seconds();
     engine->deformation_last_publish = 0.0;
     engine->deformation_last_log = 0.0;
@@ -410,6 +423,10 @@ static bool create_renderer(struct engine *engine) {
     engine->numeric_point_location = glGetUniformLocation(engine->program, "u_numeric_point");
     engine->zoom_location = glGetUniformLocation(engine->program, "u_zoom");
     engine->placement_kind_location = glGetUniformLocation(engine->program, "u_placement_kind");
+    engine->field_mode_location = glGetUniformLocation(engine->program, "u_field_mode");
+    engine->series_location = glGetUniformLocation(engine->program, "u_series[0]");
+    engine->series_count_location = glGetUniformLocation(engine->program, "u_series_count");
+    engine->paused_location = glGetUniformLocation(engine->program, "u_paused");
 
     if (
         engine->resolution_location < 0 || engine->zero_count_location < 0 ||
@@ -418,7 +435,9 @@ static bool create_renderer(struct engine *engine) {
         engine->holomorphic_coefficients_location < 0 ||
         (HOLOMORPHIC_REQUIRE_GENERATED_SHADER &&
             (engine->divisor_count_location < 0 || engine->divisor_factors_location < 0 ||
-             engine->remote_pole_positions_location < 0 ||
+             engine->remote_pole_positions_location < 0 || engine->field_mode_location < 0 ||
+             engine->series_location < 0 || engine->series_count_location < 0 ||
+             engine->paused_location < 0 ||
              engine->numeric_output_location < 0 || engine->numeric_point_location < 0)) ||
         (!HOLOMORPHIC_REQUIRE_GENERATED_SHADER && engine->remote_pole_time_location < 0) ||
         engine->zoom_location < 0 || engine->placement_kind_location < 0
@@ -454,6 +473,18 @@ static bool create_renderer(struct engine *engine) {
         glGetString(GL_VERSION), glGetString(GL_RENDERER), glGetString(GL_VENDOR)
     );
     return true;
+}
+
+/* Rotation preserves the diagonal ratio. A split-screen resize can increase
+ * it. Adjust the camera only if the new corner would exceed the safe range. */
+static void fit_series_view(struct engine *engine) {
+    if (engine->analytic.mode == REFERENCE_WALK || engine->width <= 0 || engine->height <= 0)
+        return;
+    float radius = holomorphic_pixel_radius(engine->width, engine->height, engine->zoom);
+    if (!series_view_fits(engine->width, engine->height, radius)) {
+        double unit = holomorphic_pixel_radius(engine->width, engine->height, 1.0f);
+        engine->zoom = (float)(hypot(engine->width, engine->height) ÷ (71.99 * unit));
+    }
 }
 
 static bool initialize_display(struct engine *engine) {
@@ -519,6 +550,7 @@ static bool initialize_display(struct engine *engine) {
     engine->context = context;
     eglQuerySurface(display, surface, EGL_WIDTH, &engine->width);
     eglQuerySurface(display, surface, EGL_HEIGHT, &engine->height);
+    fit_series_view(engine);
 
     if (!create_renderer(engine)) {
         eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
@@ -581,6 +613,7 @@ static void update_surface_size(struct engine *engine) {
     }
     eglQuerySurface(engine->display, engine->surface, EGL_WIDTH, &engine->width);
     eglQuerySurface(engine->display, engine->surface, EGL_HEIGHT, &engine->height);
+    fit_series_view(engine);
     glViewport(0, 0, engine->width, engine->height);
     engine->dirty = true;
 }
@@ -971,6 +1004,11 @@ static void draw_checked_scene(struct engine *engine, bool localized) {
     int control_height = (int)fmin((double)engine->height, ceil(2.0 * control_radius + 18.0));
     glScissor(0, 0, control_width, control_height);
     glDrawArrays(GL_TRIANGLES, 0, 3);
+    int motion_width = (int)fmin((double)engine->width, ceil(6.0 * control_radius + 46.0));
+    int motion_bottom = engine->width < 10.0 * control_radius + 88.0 ?
+        (int)floor(2.0 * control_radius + 14.0) : 0;
+    glScissor(engine->width - motion_width, motion_bottom, motion_width, control_height + 1);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
     glDisable(GL_SCISSOR_TEST);
 }
 
@@ -1032,6 +1070,16 @@ static void draw_frame(struct engine *engine) {
         &engine->holomorphic_coefficients[0][0]
     );
     if (HOLOMORPHIC_REQUIRE_GENERATED_SHADER) {
+        float terms[MAX_SERIES_DEGREE + 1][4];
+        int count = holomorphic_series(&engine->analytic, terms);
+        if (engine->analytic.mode != REFERENCE_WALK && !count) {
+            LOGE("analytic motion rejected invalid descriptor");
+            return;
+        }
+        glUniform1i(engine->field_mode_location, (int)engine->analytic.mode);
+        glUniform1i(engine->series_count_location, count);
+        glUniform1i(engine->paused_location, engine->analytic.paused ? 1 : 0);
+        if (count) glUniform4fv(engine->series_location, count, &terms[0][0]);
         glUniform2fv(engine->remote_pole_positions_location,
             HOLOMORPHIC_REMOTE_POLE_COUNT, &engine->remote_pole_positions[0][0]);
         glUniform1i(engine->divisor_count_location, divisor.count);
@@ -1321,11 +1369,17 @@ static void advance_holomorphic_function(struct engine *engine) {
         dt = 0.05f;
     }
 
-    publish_deformation_snapshot(engine, now);
-    if (!engine->focused || engine->dragging_factor || engine->pinching) {
+    if (!engine->focused || engine->dragging_factor || engine->pinching || engine->scrubbing) {
         return;
     }
 
+    if (engine->analytic.mode != REFERENCE_WALK) {
+        if (engine->analytic.paused) return;
+        engine->analytic.time += dt;
+        engine->dirty = true;
+        return;
+    }
+    publish_deformation_snapshot(engine, now);
     engine->remote_pole_time += dt;
     engine->dirty = true;
 
@@ -1389,6 +1443,7 @@ static void advance_holomorphic_function(struct engine *engine) {
 }
 
 static void clear_gesture(struct engine *engine) {
+    engine->scrubbing = false;
     engine->candidate_kind = FACTOR_NONE;
     engine->candidate_index = -1;
     engine->dragging_factor = false;
@@ -1417,10 +1472,45 @@ static void update_pinch(struct engine *engine, AInputEvent *event) {
         begin_pinch(engine, event);
         return;
     }
+    float next = engine->zoom;
     if (holomorphic_pinch(engine->width, engine->height, engine->pinch_start_zoom,
-            engine->pinch_start_distance, pinch_distance(event), &engine->zoom)) {
+            engine->pinch_start_distance, pinch_distance(event), &next) &&
+        (engine->analytic.mode == REFERENCE_WALK ||
+         series_view_fits(engine->width, engine->height,
+                          holomorphic_pixel_radius(engine->width, engine->height, next)))) {
+        engine->zoom = next;
         engine->dirty = true;
     }
+}
+
+/* Button geometry matches motion_controls in the checked fragment. */
+static bool motion_control(struct engine *engine, float x, float y) {
+    if (engine->analytic.mode == REFERENCE_WALK) return false;
+    float radius = placement_radius(engine);
+    float from_right = engine->width - radius - 16.0f - x;
+    float vertical = engine->height - radius - 16.0f - y;
+    if (engine->width < 10.0f * radius + 88.0f) vertical -= 2.0f * radius + 14.0f;
+    for (int button = 0; button < 3; ++button) {
+        if (hypotf(from_right - button * (2.0f * radius + 14.0f), vertical) > radius)
+            continue;
+        if (!button) {
+            engine->analytic.paused = !engine->analytic.paused;
+            engine->deformation_last_time = monotonic_seconds();
+        } else {
+            enum current_field selected = button == 1 ? ANALYTIC_RATIO : ENTIRE_LOG;
+            if (engine->analytic.mode == selected)
+                engine->analytic.degree = next_series_degree(engine->analytic.degree);
+            engine->analytic.mode = selected;
+        }
+        clear_gesture(engine);
+        engine->suppress_tap = true;
+        engine->dirty = true;
+        LOGI("HOLO_MOTION mode=%d degree=%d paused=%d time=%.8g",
+             engine->analytic.mode, engine->analytic.degree, engine->analytic.paused,
+             engine->analytic.time);
+        return true;
+    }
+    return false;
 }
 
 static int32_t handle_input(struct android_app *app, AInputEvent *event) {
@@ -1439,6 +1529,7 @@ static int32_t handle_input(struct android_app *app, AInputEvent *event) {
             float x = AMotionEvent_getX(event, 0);
             float y = AMotionEvent_getY(event, 0);
             engine->suppress_tap = false;
+            if (motion_control(engine, x, y)) return 1;
 
             enum placement_kind selected;
             if (placement_control_hit(engine, x, y, &selected)) {
@@ -1455,6 +1546,7 @@ static int32_t handle_input(struct android_app *app, AInputEvent *event) {
 
             engine->down_x = x;
             engine->down_y = y;
+            engine->scrub_start_time = engine->analytic.time;
             nearest_factor(
                 engine, x, y, &engine->candidate_kind, &engine->candidate_index
             );
@@ -1474,7 +1566,7 @@ static int32_t handle_input(struct android_app *app, AInputEvent *event) {
                 update_pinch(engine, event);
                 return 1;
             }
-            if (pointer_count != 1) {
+            if (pointer_count != 1 || engine->suppress_tap) {
                 return 1;
             }
 
@@ -1489,6 +1581,12 @@ static int32_t handle_input(struct android_app *app, AInputEvent *event) {
                 move_factor(
                     engine, engine->candidate_kind, engine->candidate_index, x, y
                 );
+            } else if (engine->moved && engine->analytic.mode != REFERENCE_WALK &&
+                       engine->width > 0 && isfinite(x)) {
+                engine->scrubbing = true;
+                engine->analytic.time = engine->scrub_start_time +
+                    12.0 * ((double)x - engine->down_x) ÷ (double)engine->width;
+                engine->dirty = true;
             }
             return 1;
         }
@@ -1591,6 +1689,8 @@ void android_main(struct android_app *app) {
     };
     initialize_state(&engine);
     engine.qualification_requested = launch_boolean_extra(&engine, "holo_qualification");
+    if (launch_boolean_extra(&engine, "holo_reference_walk"))
+        engine.analytic.mode = REFERENCE_WALK;
     bool performance_requested = launch_boolean_extra(&engine, "holo_performance");
     if (performance_requested && !HOLOMORPHIC_REQUIRE_GENERATED_SHADER) {
         LOGE("HOLO_PERF_CAPTURE status=FAIL reason=checked-generated-program-required");
@@ -1609,6 +1709,7 @@ void android_main(struct android_app *app) {
                 engine.performance_reference_fullscreen ? "fullscreen-diagnostic" : "localized");
             engine.performance_samples.frozen_pose = engine.performance_frozen_pose;
             if (engine.performance_frozen_pose) {
+                engine.analytic.mode = REFERENCE_WALK;
                 engine.remote_pole_time = 0.375f;
                 engine.holomorphic_coefficients[0][0] = 0.03125f;
                 engine.holomorphic_coefficients[1][1] = -0.015625f;
@@ -1623,8 +1724,11 @@ void android_main(struct android_app *app) {
         LOGE("HOLO_PERF_CAPTURE status=FAIL reason=qualification-and-performance-conflict");
     }
 
-    engine.deformation_workers_started = holomorphic_walk_start();
-    if (engine.deformation_workers_started) {
+    if (engine.analytic.mode == REFERENCE_WALK)
+        engine.deformation_workers_started = holomorphic_walk_start();
+    if (engine.analytic.mode != REFERENCE_WALK) {
+        LOGI("holomorphic field started with analytic motion mode=1 degree=6 fixed_poles=24");
+    } else if (engine.deformation_workers_started) {
         holomorphic_walk_publish(engine.holomorphic_coefficients);
         engine.deformation_last_publish = monotonic_seconds();
         LOGI(

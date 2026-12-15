@@ -2,7 +2,29 @@
 
 Native Android explorer for a meromorphic complex function whose holomorphic freedom stays alive.
 
-The picture is the ordinary Wegert-style complex plane with explicit zeros and poles, multiplied by a continuously varying holomorphic/nonvanishing factor:
+## Try the two motions
+
+The left buttons select a zero or pole. Tap to place one, drag its marker
+to move it, and pinch to zoom. The 24 outer poles stay at fixed world
+positions in both new modes. They contribute even when outside the view.
+
+* **Wave** starts with a rational function. Its zeros and poles stay put
+  while a polynomial changes the log modulus and phase at every regular point.
+* **÷** introduces an evolving quotient. Its extra zeros and poles move
+  through the portrait. Only the explicit factors have draggable markers.
+* Tap the active symbol again to change the degree. The label cycles through
+  6, 12, 24, 32 and 3. Changing modes or degrees leaves time untouched.
+* Pause with the rightmost button. Drag horizontally on open space to scrub
+  time in either direction, including while paused. A full width spans 12
+  simulation seconds. Use the play button to continue.
+
+Try pausing, zooming out and switching between wave and quotient. Higher
+degrees in wave mode change the outer field first. Near the origin the
+higher powers can be too small to see.
+
+## Fixed-divisor motion
+
+The wave mode displays
 
 ```text
 f_t(z) = R(z) H_t(z)
@@ -14,7 +36,9 @@ f_t(z) = R(z) H_t(z)
 H_t(z) = exp(q_t(z))
 ```
 
-with a small polynomial `q_t`; that convenient family is not intended as a complete parameterization of holomorphic functions. The motion changes the mathematical function, not merely the hue.
+where the polynomial `q_t` vanishes at the origin. The two modes, their
+limits and the exact coefficient laws are described in
+[analytic motion](docs/analytic-motion.md).
 
 The backend-independent mathematics is specified in [`docs/holomorphic-mathematical-contract.md`](docs/holomorphic-mathematical-contract.md). In particular, whole-plane perturbations in this repository must be entire; bounded-disc kernels with hidden exterior singularities are historical/local constructions rather than the live whole-plane semantics.
 
@@ -22,7 +46,9 @@ The backend-independent mathematics is specified in [`docs/holomorphic-mathemati
 
 Randomness may choose local data and motion parameters, but it does not certify holomorphy. The mathematical contract defines canonical least-disturbing directions through normalized reproducing/Riesz representers once the admissible entire function space and the prescribed local value or derivative are fixed.
 
-The current CPU prototype still uses three small search workers and 128 nearby/random coefficient candidates as a provisional computational strategy. That heuristic is not the mathematical definition of the canonical direction. Search snapshots run more slowly than display frames; the fragment shader evaluates the accepted coefficients over the whole visible field.
+The optional `holo_reference_walk` launch extra preserves the earlier
+five-term search, its three workers and its moving poles for comparison.
+Ordinary launches generate coefficients directly from simulation time.
 
 For the current `exp(q)` family,
 

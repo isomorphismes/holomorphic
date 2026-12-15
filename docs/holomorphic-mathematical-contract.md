@@ -2,7 +2,10 @@
 
 This document fixes the mathematics of the live explorer independently of CPU threads, GPU backends, shader languages, and performance experiments.
 
-The renderer may approximate these formulas numerically. It must not redefine the mathematical object in order to fit a particular implementation.
+This contract governs **wave mode**, which preserves the explicit divisor.
+The separate [quotient experiment](analytic-motion.md) permits additional
+zeros and poles. Both use the same world coordinates and palette.
+Numerical approximations must preserve the stated semantics of each mode.
 
 ## Status labels used by this contract
 
@@ -270,7 +273,7 @@ Randomness does not certify holomorphy. The admitted function space and exact fo
 
 The number of CPU workers is not mathematics. Three workers plus a coordinator was a useful implementation shape for a four-thread phone, but another CPU, x86-64 implementation, or GPU backend may schedule the same mathematical descriptors differently.
 
-## 12. Current polynomial prototype
+## 12. Five-term reference prototype
 
 As of 2026-10-10, the **live Android renderer** and the opt-in checked-Idris
 fragment source both use

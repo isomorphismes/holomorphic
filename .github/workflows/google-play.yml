@@ -214,7 +214,7 @@ jobs:
             env ASAN_OPTIONS=detect_leaks=0 timeout 80s "$GITHUB_WORKSPACE/grease/bin/grease" "$GITHUB_WORKSPACE/_/shader/wait-first-frame.grease" "analytic-continuation-emulator.log" "analytic-continuation-emulator.png"
             adb exec-out screencap -p > analytic-continuation-emulator.png
             adb shell pidof -s org.isomorphisms.analyticcontinuation.lasso.dev | tr -d '\r' | grep -Eq '^[0-9]+$'
-            grep -Fq 'holomorphic field started with 3 workers' analytic-continuation-emulator.log
+            grep -Fq 'holomorphic field started with analytic motion mode=1 degree=6 fixed_poles=24' analytic-continuation-emulator.log
             grep -Fq 'holomorphic field ready:' analytic-continuation-emulator.log
             grep -Fq 'zeros=1 poles=1' analytic-continuation-emulator.log
             grep -Fq 'holomorphic field first frame:' analytic-continuation-emulator.log
