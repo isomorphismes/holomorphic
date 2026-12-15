@@ -20,6 +20,7 @@ static inline int next_series_degree(int degree) {
         case 6: return 12;
         case 12: return 24;
         case 24: return 32;
+        case 32: return 2;
         default: return 3;
     }
 }
@@ -43,6 +44,12 @@ static inline int holomorphic_series(const struct holomorphic_motion *motion,
     if (degree < 1 || degree > MAX_SERIES_DEGREE || !isfinite(t)) return 0;
     memset(terms, 0, (size_t)(degree + 1) * sizeof terms[0]);
     if (motion->mode == ENTIRE_LOG) {
+        /* The two-axis control. A one-second scrub adds +1 to log
+         * modulus at 3, -1 at 3i, and one radian at 3 exp(i pi/4). */
+        if (degree == 2) {
+            terms[0][0] = (float)t;
+            return degree + 1;
+        }
         /* q(0,t)=q(z,0)=0. Each coefficient changes along two different
          * smooth trajectories. Increasing degree preserves the low modes. */
         double weight = 3.25;

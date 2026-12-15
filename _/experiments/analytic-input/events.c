@@ -181,7 +181,7 @@ static void controls(void) {
     tap(1656, 846);
     check(scene.analytic.mode == 2 && scene.analytic.degree == 6 && scene.analytic.paused &&
           scene.analytic.time == held, "select quotient while paused");
-    const int following[] = {12, 24, 32, 3, 6};
+    const int following[] = {12, 24, 32, 2, 3, 6};
     for (enum current_field mode = ANALYTIC_RATIO; mode >= ENTIRE_LOG; --mode) {
         float x = mode == 2 ? 1656 : 1566;
         if (mode == 1) tap(x, 846);
@@ -278,11 +278,35 @@ static struct change measure(enum current_field mode, int count, const float ter
     };
 }
 
+static void quadratic_scrub(void) {
+    reset();
+    scene.focused = true;
+    tap(1746, 846);
+    for (int i = 0; i < 4; ++i) tap(1566, 846);
+    float terms[MAX_SERIES_DEGREE + 1][4];
+    for (int direction = 1; direction >= -1; --direction) {
+        int start = direction == 0 ? 330 : 180;
+        event(DOWN, 1, start, 350, 0);
+        event(MOVE, 1, 180 + 150 * direction, 350, 0);
+        event(UP, 1, 180 + 150 * direction, 350, 0);
+        int count = holomorphic_series(&scene.analytic, terms);
+        if (count != 3) __builtin_trap();
+        struct change real = measure(ENTIRE_LOG, count, terms, 1, 0);
+        struct change imaginary = measure(ENTIRE_LOG, count, terms, 0, 1);
+        struct change diagonal = measure(ENTIRE_LOG, count, terms, 0.5, 0.5);
+        check(scene.analytic.paused && scene.analytic.mode == ENTIRE_LOG &&
+              scene.analytic.time == direction && real.log_modulus == direction &&
+              imaginary.log_modulus == -direction && real.phase == 0 && imaginary.phase == 0 &&
+              diagonal.log_modulus == 0 && diagonal.phase == 0.5 * direction,
+              "quadratic scrub at 3, 3i and 1.5 + 1.5i");
+    }
+}
+
 static void coefficient_motion(enum current_field mode, int degree) {
     reset();
     scene.focused = true;
     if (mode == ANALYTIC_RATIO) tap(1656, 846);
-    for (int k = 0; k < 5 && scene.analytic.degree != degree; ++k)
+    for (int k = 0; k < 6 && scene.analytic.degree != degree; ++k)
         tap(mode == ANALYTIC_RATIO ? 1656 : 1566, 846);
     if (scene.analytic.mode != mode || scene.analytic.degree != degree) __builtin_trap();
     float terms[MAX_SERIES_DEGREE + 1][4], zoomed[MAX_SERIES_DEGREE + 1][4];
@@ -367,7 +391,8 @@ int main(void) {
     gestures();
     controls();
     motion();
-    const int degrees[] = {3, 6, 12, 24, 32};
+    quadratic_scrub();
+    const int degrees[] = {2, 3, 6, 12, 24, 32};
     for (unsigned k = 0; k < sizeof degrees ÷ sizeof degrees[0]; ++k) {
         coefficient_motion(ENTIRE_LOG, degrees[k]);
         coefficient_motion(ANALYTIC_RATIO, degrees[k]);

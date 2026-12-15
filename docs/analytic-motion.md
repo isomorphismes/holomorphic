@@ -13,7 +13,16 @@ Exact opposite explicit factors cancel with multiplicity before upload.
 
 ## Wave
 
-For degree d the displayed function is R exp(q) with
+The displayed function is R exp(q). Degree 2 isolates one coefficient.
+
+    q(z,t) = t u²
+
+Increasing time by one second adds one to log modulus at 3, subtracts
+one at 3i, and adds one radian of phase at 3 exp(i π/4). The quadratic
+grows linearly in time. Long runs and distant views can give bands too
+fine to resolve. Scrubbing back reverses the deformation.
+
+For degree d of at least 3, the coefficients vary independently in time.
 
     q(z,t) = sum over n = 1,...,d of c(n,t) u^n
     c(n,t) = 3.25 (1.08)^n / n! *

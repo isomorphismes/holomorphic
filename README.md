@@ -13,14 +13,16 @@ positions in both new modes. They contribute even when outside the view.
 * **÷** introduces an evolving quotient. Its extra zeros and poles move
   through the portrait. Only the explicit factors have draggable markers.
 * Tap the active symbol again to change the degree. The label cycles through
-  6, 12, 24, 32 and 3. Changing modes or degrees leaves time untouched.
+  6, 12, 24, 32, 2 and 3. Changing modes or degrees leaves time untouched.
 * Pause with the rightmost button. Drag horizontally on open space to scrub
   time in either direction, including while paused. A full width spans 12
   simulation seconds. Use the play button to continue.
 
-Try pausing, zooming out and switching between wave and quotient. Higher
-degrees in wave mode change the outer field first. Near the origin the
-higher powers can be too small to see.
+Try pausing, zooming out and switching between wave and quotient.
+Wave 2 gives a simple control. Drag right by one twelfth of the screen
+width. The magnitude at 3 grows by a factor of e and at 3i it shrinks
+by the same factor. Drag back to undo the change. In the other wave
+settings, higher powers can be too small to see near the origin.
 
 ## Fixed-divisor motion
 

@@ -42,22 +42,25 @@ audited run. No Android window, lifecycle or hardware timing is exercised.
   Both absolute error limits are 0.0001. At a true singularity check signed
   order before interpreting phase or log. A simultaneous F and G zero must
   return an unusable result. The two explicit cancellations at 3 have
-  removable values −1/3 and −3. The sixth harmonic should alternate between
+  removable values −1/3 and −3. With no explicit divisor, q = t (z/3)²
+  at t = 1 gives log modulus +1 at 3 and −1 at 3i, and one radian of
+  phase at 3 exp(iπ/4). The sixth harmonic should alternate between
   +1 and −1 in log modulus on the 12-point ring.
-* The 1,500 `live_*` rows use the app's exact coefficient generator at five
-  times, on 25 points, in both modes at degrees 3, 5, 6, 12, 24 and 32.
-  Degree 5 is a comparison case. The UI cycles over the other five.
-  The custom corpus adds 27 controls and 1,464 rows per program per
-  comparison. Generated rows repeat for the two controls. There are 7,383
+* The 1,750 `live_*` rows use the app's exact coefficient generator at five
+  times, on 25 points, in both modes at degrees 2, 3, 5, 6, 12, 24 and 32.
+  Degree 5 is a comparison case. The UI cycles over the other six.
+  The custom corpus adds 30 controls and 1,708 rows per program per
+  comparison. Generated rows repeat for the two controls. There are 8,612
   readbacks altogether, including repeats. Inactive coefficients in the
   custom sweeps carry deliberately large values.
-* Four `mode-*.rgba` files and their `narrow-` counterparts are temporary inspection readbacks at 720 by 1600 and 192 by 128,
-  RGBA8 top row first. Mode 1 evolves q at time 4. Mode 2 evolves F/G at
+* Four `mode-*.rgba` files and their `narrow-` counterparts are temporary
+  inspection readbacks at 720 by 1600 and 192 by 128, RGBA8 top row first.
+  Mode 1 evolves q at time 4. Mode 2 evolves F/G at
   time 4.5. The suffix distinguishes running and paused. Each localized
   render must match the corresponding full render exactly, including the
   right-hand controls. The fixed pole pose has time zero.
 * `summary.tsv` and `dynamic-summary.tsv` compare the two implementations
-  separately against generated output on 24 frozen fields at 384 by 256
+  separately against generated output on 28 frozen fields at 384 by 256
   with zero or 26 explicit factors. All RGBA8 pixels must match exactly.
   The timing loop measures a field-only draw through glFinish, with four
   llvmpipe threads, four warmup pairs and 20 measured pairs, alternating

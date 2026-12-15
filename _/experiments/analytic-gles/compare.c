@@ -324,8 +324,26 @@ static void sample(GLuint p, const struct example *ex, bool specialized) {
     glUniform1i(uniform(p,"u_numeric_output"),4);
 }
 
+static void checked_series(struct example *ex, double time) {
+    const struct holomorphic_motion m = {.degree=ex->degree,.mode=ex->mode,.time=time};
+    if (holomorphic_series(&m,ex->coeff) != m.degree+1) fail("motion terms");
+    if (m.mode == ENTIRE_LOG && m.degree == 2 &&
+        (ex->coeff[0][0] != (float)time || ex->coeff[0][1] != 0 ||
+         ex->coeff[1][0] != 0 || ex->coeff[1][1] != 0 ||
+         ex->coeff[2][0] != 0 || ex->coeff[2][1] != 0)) fail("expected q = t (z/3)^2");
+}
+
 static void controls(GLuint p) {
     raw_target();
+    /* For q = t (z/3)^2 without any divisor the log modulus is exactly
+     * +1 at z = 3 and -1 at z = 3i when t = 1. */
+    struct example quadratic = {.mode=ENTIRE_LOG,.degree=2};
+    checked_series(&quadratic,1.0);
+    upload(p,&quadratic,false);
+    numeric(p,&quadratic,false,"quadratic",3.0f,0.0f);
+    numeric(p,&quadratic,false,"quadratic",0.0f,3.0f);
+    float diagonal = (float)sqrt(4.5);
+    numeric(p,&quadratic,false,"quadratic",diagonal,diagonal);
     /* Sixth harmonic changes sign at consecutive twelfth roots of unity. */
     struct example six = example(1,6,false);
     memset(six.coeff,0,sizeof six.coeff);
@@ -431,11 +449,10 @@ static void motion_samples(GLuint program_id, int degree) {
         if (!holomorphic_divisor_reduce(&ex.divisor,1,zeros,1,poles,24,0.0)) fail("scene reduction");
         const double times[] = {0.0, 0.125, 4.0, 4.5, 8.25};
         for (int i = 0; i < 5; ++i) {
-            struct holomorphic_motion m = {.degree=degree,.mode=mode,.time=times[i]};
-            if (holomorphic_series(&m,ex.coeff) != degree+1) fail("motion terms");
+            checked_series(&ex,times[i]);
             upload(program_id,&ex,false);
             char name[40];
-            snprintf(name,sizeof name,"live_%.3f",m.time);
+            snprintf(name,sizeof name,"live_%.3f",times[i]);
             for (int j = -2; j <= 2; ++j)
                 for (int k = -2; k <= 2; ++k)
                     numeric(program_id,&ex,false,name,0.5f*j,0.625f*k);
@@ -591,7 +608,7 @@ int main(int argc, char **argv) {
     glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,texture,0);
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) fail("float framebuffer");
     controls(generated);
-    const int degrees[] = {3,5,6,12,24,32};
+    const int degrees[] = {2,3,5,6,12,24,32};
     control_name = "unrolled";
     for (unsigned i = 0; i < sizeof degrees ÷ sizeof *degrees; ++i) {
         motion_samples(generated,degrees[i]);
@@ -622,7 +639,7 @@ int main(int argc, char **argv) {
     if (fclose(records) || fclose(timings) || fclose(results)) fail("output write");
     printf("raw_observations=%u max_phase_error=%.9g max_log_error=%.9g combined_failures=%u\n",
            observations,peak_phase,peak_log,failures);
-    if (observations != 7383) fail("incomplete numerical corpus");
+    if (observations != 8612) fail("incomplete numerical corpus");
     glUseProgram(0);
     glDeleteProgram(generated);
     glDeleteFramebuffers(1,&floats);

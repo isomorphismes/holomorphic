@@ -16,12 +16,18 @@ mode, each greater than 0.03 in absolute value. A constant gain would
 change the origin too. An unchanged clock or field would fail at the
 second point. Pinching to 0.12× must preserve the coefficient bytes.
 
+For the quadratic, pause at zero and drag right by one twelfth of the
+screen, back to the starting point and then the same distance left.
+At times 1, 0 and −1 the expected log increments at 3 and 3i are t and
+−t, and the phase increment at 1.5 + 1.5i is t/2.
+
 The limit of 0.032 for successive complex log differences allows a rate of
 two units per second at this point. Here `|z/3| < 0.224`. For the wave,
 summing the coefficient frequency bounds against powers of that radius
-gives a rate below 1.1. For the quotient, `|P| < 0.45` and the magnitude
+gives a rate below 1.1. The quadratic has rate 0.05 at this point.
+For the quotient, `|P| < 0.59` and the magnitude
 of its time derivative stays below 0.30, so the logarithmic rate stays
-below `2 × 0.30 / (1 − 0.45²)`. These are local checks of the named
+below `2 × 0.30 / (1 − 0.59²)`. These are local checks of the named
 coefficient families and sample point.
 
 Run the `check` target of this directory's Makefile on an x86-64 Linux host
