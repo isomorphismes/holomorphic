@@ -32,10 +32,8 @@ static struct holo_overlay_difference holo_overlay_compare(
 }
 
 static void holo_overlay_place(struct engine *engine, float position[2], float x, float y) {
-    float shorter = engine->width < engine->height ? (float)engine->width : (float)engine->height;
-    float radius = 0.42f * shorter * engine->zoom;
-    position[0] = (x - 0.5f * (float)engine->width) ÷ radius;
-    position[1] = (y - 0.5f * (float)engine->height) ÷ radius;
+    holomorphic_touch_point(engine->width, engine->height, engine->zoom,
+        x, (float)engine->height - y, position);
 }
 
 static bool holo_overlay_upload(struct engine *engine, struct holomorphic_divisor *divisor) {
@@ -129,6 +127,29 @@ static bool holo_overlay_read(struct engine *engine, bool localized, GLubyte *pi
     draw_checked_scene(engine, localized);
     glReadPixels(0, 0, engine->width, engine->height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     return glGetError() == GL_NO_ERROR;
+}
+
+/* Two equal overlay images can still share a coordinate error. Sample the
+ * actual field before markers cover it. An odd viewport exercises interpolation
+ * away from the origin. The caller restores all state after this final check. */
+static bool qualify_touch_centers(struct engine *engine) {
+    engine->width = HOLO_OVERLAY_TEST_WIDTH - 1;
+    engine->height = HOLO_OVERLAY_TEST_HEIGHT - 1;
+    glViewport(0, 0, engine->width, engine->height);
+    if (!holo_overlay_pose(engine, 10)) return false;
+    holo_overlay_place(engine, engine->zero_positions[0], 47.5f, 31.5f);
+    holo_overlay_place(engine, engine->pole_positions[0], 142.5f, 95.5f);
+    struct holomorphic_divisor divisor;
+    if (!holo_overlay_upload(engine, &divisor)) return false;
+    glDisable(GL_SCISSOR_TEST);
+    glUniform1i(engine->numeric_output_location, 4);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    GLubyte zero[4] = {0}, pole[4] = {0};
+    glReadPixels(47, 31, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, zero);
+    glReadPixels(142, 95, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pole);
+    return glGetError() == GL_NO_ERROR &&
+        zero[0] == 0 && zero[1] == 0 && zero[2] == 0 && zero[3] == 255 &&
+        pole[0] == 255 && pole[1] == 255 && pole[2] == 255 && pole[3] == 255;
 }
 
 static bool qualify_overlay_pixels(struct engine *engine) {
@@ -251,6 +272,11 @@ static bool qualify_overlay_pixels(struct engine *engine) {
             if (refused) ++rejected;
             else valid = false;
         }
+    }
+    if (valid) {
+        valid = qualify_touch_centers(engine);
+        LOGI("HOLO_TOUCH_CENTERS status=%s width=%d height=%d zoom=%.8g",
+            valid ? "PASS" : "FAIL", engine->width, engine->height, (double)engine->zoom);
     }
     *engine = saved;
     struct holomorphic_divisor restored_divisor;

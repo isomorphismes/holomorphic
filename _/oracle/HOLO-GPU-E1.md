@@ -38,6 +38,13 @@ outside the finite range of the radius, reciprocal, or degree-five
 coefficient budget leaves the previous camera intact. Finiteness does
 not establish adequate sampling or phase accuracy at extreme scales.
 
+The display evaluates a pixel at its half-integer center. Reconstruct that
+center after interpolating the screen coordinate, then multiply the offset
+by the reciprocal radius in both the fragment and the touch handler. A
+one-ulp disagreement can turn an exact zero or pole into a regular sample.
+Touch positions remain continuous. The extra field-only qualification at
+191 × 127 tests a touched zero and pole before overlays cover them.
+
 Let M and m be the larger and smaller absolute components of the displacement.
 The shader uses the same slope t = m/M for the phase and the log radius
 `log(M) + 0.5 log(1 + t²)`. This avoids squaring unscaled coordinates.

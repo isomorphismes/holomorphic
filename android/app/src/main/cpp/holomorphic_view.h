@@ -15,9 +15,12 @@ static inline float holomorphic_pixel_radius(int width, int height, float zoom) 
 static inline void holomorphic_touch_point(
     int width, int height, float zoom, float x, float y, float point[2]
 ) {
-    float radius = holomorphic_pixel_radius(width, height, zoom);
-    point[0] = (x - 0.5f * (float)width) ÷ radius;
-    point[1] = (0.5f * (float)height - y) ÷ radius;
+    /* Use the shader's operation order. Direct division can round to a
+     * different point even at the exact center of a fragment. Preserve
+     * arbitrary subpixel touch coordinates without snapping factors. */
+    float inverse = 1.0f ÷ holomorphic_pixel_radius(width, height, zoom);
+    point[0] = (x - 0.5f * (float)width) * inverse;
+    point[1] = (0.5f * (float)height - y) * inverse;
 }
 
 /* Each motion event is relative to the original span. Ignore a degenerate

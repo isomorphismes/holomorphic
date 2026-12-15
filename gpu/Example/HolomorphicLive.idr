@@ -278,7 +278,10 @@ holomorphic_live ndc resolution zero_count pole_count zeros poles remote_positio
                  coefficients divisor_count factors zoom placement_kind
                  numeric_output numeric_point =
   let pixel = scale_components 0.5 (add_components (vec2 1.0 1.0) ndc)
-      fragment_pixel = vec2 (x pixel * x resolution) (y pixel * y resolution)
+      -- Interpolation of ndc can miss the center by an ulp. Restore the
+      -- half-integer sample before mapping it to the complex plane.
+      fragment_pixel = vec2 (floorF (x pixel * x resolution) + 0.5)
+                            (floorF (y pixel * y resolution) + 0.5)
       pixel_radius = 0.42 * minF (x resolution) (y resolution) * zoom
       displayed_point = scale_components (1.0 / pixel_radius)
                               (subtract_components fragment_pixel (scale_components 0.5 resolution))
