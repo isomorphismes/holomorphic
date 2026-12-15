@@ -35,51 +35,47 @@ holomorphic_q5 point coefficients =
                   (complex_multiply u
                     (add_components c4 (complex_multiply u c5))))))))
 
-||| A small separation between two factors must survive even when their
-||| angles straddle a diagonal. Fold into [0, pi/4], then rotate by pi/4
-||| above tan(pi/8). The residual angle stays within +/- pi/8. The larger
-||| component is positive because direction is scaled or the safe (1,0).
-octant_phase : Double -> Double -> Double
-octant_phase major minor =
-  let rotate : Double
-      rotate = if minor > 0.41421356237309505 * major then 1.0 else 0.0
-      residual = atan2F (minor - rotate * major) (major + rotate * minor)
-   in if minor == 0.0 then 0.0
-      else if minor == major then 0.7853981633974483
-      else residual + rotate * 0.7853981633974483
+||| Select already computed scalars. Both alternatives have finite operands.
+choose_scalar : Bool -> Double -> Double -> Double
+choose_scalar condition yes no = if condition then yes else no
 
-||| Recover the original quadrant, including the four exact axes.
-||| Function arguments share the computed angle across reflected cases.
-restore_quadrant : Double -> Double -> Double -> Double
-restore_quadrant real_part imaginary_part angle =
-  let above = if real_part < 0.0 then 3.141592653589793 - angle else angle
-   in if imaginary_part < 0.0 then -above else above
+||| atan(t) for 0 <= t <= 1, with exact axis and diagonal endpoints.
+||| Evaluate the degree-eight Chebyshev interpolant of
+||| (atan(sqrt(u))/sqrt(u) - pi/4)/(1 - u) in Horner form.
+octant_correction : Double -> Double
+octant_correction u =
+  let a = 0.0012749174970199104 * u - 0.007228494741331712
+      b = a * u + 0.019259870761957436
+      c = b * u - 0.033754392723686716
+      d = c * u + 0.047223604046767446
+      e = d * u - 0.06117875757637405
+      f = e * u + 0.08123062555267777
+      g = f * u - 0.11873011472427665
+   in g * u + 0.214601828118056
 
-direction_phase : ShaderFloatTuple 2 -> Double
-direction_phase direction =
-  let horizontal = absF (x direction)
-      vertical = absF (y direction)
-      acute = octant_phase (maxF horizontal vertical) (minF horizontal vertical)
-      angle = if horizontal < vertical then 1.5707963267948966 - acute else acute
-   in restore_quadrant (x direction) (y direction) angle
+octant_phase : Double -> Double
+octant_phase slope =
+  let u = slope * slope
+   in slope * (0.7853981633974483 + (1.0 - u) * octant_correction u)
 
-||| Share the normalized direction across phase and both dot operands.
-||| Repeating a lifted local definition duplicates the guarded divisions.
-measure_direction : ShaderFloatTuple 2 -> Double -> Bool -> Double -> ShaderFloatTuple 3
-measure_direction direction safe_largest regular order =
-  let phase = direction_phase direction
-      log_radius = logF safe_largest + 0.5 * logF (component_product_sum direction direction)
-      singular_order = if regular then 0.0 else order
+restore_phase : ShaderFloatTuple 2 -> Double -> Double
+restore_phase delta acute =
+  let reflected = absF (x delta) < absF (y delta)
+      angle = choose_scalar reflected (1.5707963267948966 - acute) acute
+      above = choose_scalar (x delta < 0.0) (3.141592653589793 - angle) angle
+   in choose_scalar (y delta < 0.0) (-above) above
+
+||| Normalize by the larger absolute component. In these coordinates the
+||| squared norm is 1 + slope^2. Share the slope between phase and log.
+measure_slope : ShaderFloatTuple 2 -> Double -> Double -> Double -> Double -> ShaderFloatTuple 3
+measure_slope delta slope scale_value order singular_order =
+  let phase = restore_phase delta (octant_phase slope)
+      log_radius = logF scale_value + 0.5 * logF (1.0 + slope * slope)
    in vec3 (order * phase) (order * log_radius) singular_order
 
-||| Input is an algebraically reduced divisor: (world x, world y, signed
-||| integer multiplicity). The host groups exact coordinates including all 24
-||| wandering poles, removes order-zero groups, and rejects capacity overflow.
-||| Neither camera state nor a numerical epsilon defines factor equality.
-|||
-||| The third result is the signed order at the sample: positive means a zero,
-||| negative means a pole, zero means a regular/removable point. Safe operands
-||| are formed BEFORE atan/log, even on backends that eagerly lower branches.
+||| Factor multiplicities have already been reduced at exact coordinates.
+||| At a singular point scale_value = 1 and slope = 0, so the placeholder
+||| phase and log are both zero. Preserve the signed order separately.
 factor_measure_stable : ShaderFloatTuple 2 -> ShaderFloatTuple 3 -> ShaderFloatTuple 3
 factor_measure_stable point factor =
   let delta : ShaderFloatTuple 2
@@ -89,12 +85,9 @@ factor_measure_stable point factor =
       regular : Bool
       regular = largest > 0.0
       safe_largest : Double
-      safe_largest = if regular then largest else 1.0
-      direction : ShaderFloatTuple 2
-      direction = if regular then vec2 (x delta / safe_largest)
-                                         (y delta / safe_largest)
-                             else vec2 1.0 0.0
-   in measure_direction direction safe_largest regular (z factor)
+      safe_largest = choose_scalar regular largest 1.0
+      slope = minF (absF (x delta)) (absF (y delta)) / safe_largest
+   in measure_slope delta slope safe_largest (z factor) (choose_scalar regular 0.0 (z factor))
 
 covering
 divisor_measure_from : ShaderFloatTuple 2 -> Double -> SArray 96 (ShaderFloatTuple 3) ->

@@ -38,10 +38,11 @@ outside the finite range of the radius, reciprocal, or degree-five
 coefficient budget leaves the previous camera intact. Finiteness does
 not establish adequate sampling or phase accuracy at extreme scales.
 
-The shader computes `log(max(abs(dx),abs(dy)))` plus the logarithm of a scaled
-unit-size squared radius. It does not form a product of factors or square large
-or tiny unscaled coordinates. At an actual singularity it records signed order
-and feeds safe operands to atan/log. Removable points have no retained factor,
+Let M and m be the larger and smaller absolute components of the displacement.
+The shader uses the same slope t = m/M for the phase and the log radius
+`log(M) + 0.5 log(1 + t²)`. This avoids squaring unscaled coordinates.
+At an actual singularity it records signed order and substitutes M = 1,
+t = 0 before division and logarithms. Removable points have no retained factor,
 so no undefined phase is evaluated. Numerical output is phase, logarithmic
 modulus, signed singularity order, and a usable-sample marker. Marker zero rejects
 nonfinite output and detects a nonzero divisor component completely erased by
@@ -54,23 +55,29 @@ counterexample at `24_displaced:0`: the phase differed from the independent
 binary64 reference by approximately pi while logarithmic modulus passed. Both
 an upward vertical factor and a leftward horizontal factor occur in that sample;
 the combined observation does not identify which intrinsic endpoint lost its
-quadrant. The maintained phase function now handles all four exact coordinate
-axes explicitly and supplies a positive second operand to the atan call
-even if a backend evaluates unused branches. The original 34 probes, separate large-q
-protocol and all independent tolerances remain unchanged. Fresh actual GPU
-readbacks must qualify the repair; diagnostic generation alone is insufficient.
+quadrant. The maintained phase function recovers each axis by reflection
+from a zero slope. The original 34 probes, separate large-q protocol and all
+independent tolerances remain unchanged. Qualification requires readbacks.
 
 The large-q displaced pair also exposes a diagonal problem. At (1000,1000)
 the zero at the origin and pole at (0.04,0) have arguments on and just
 above the diagonal. Subtracting the old Mesa angles gave a phase increment
-of about -0.00002658 instead of -0.00002000. For each normalized factor,
-reflect and exchange coordinates to obtain major >= minor >= 0. Above
-pi/8, use the angle of (major + minor, minor - major) plus pi/4. Below
-that boundary, use (major, minor) directly. Restore the original octant,
-with exact decisions at zero and equal magnitudes. This keeps the atan
-argument close to the positive axis. Neither the divisor nor the Wegert
-palette changes. Pass the normalized direction once to the phase and log
-calculation so the generated shader shares the two guarded divisions.
+of about -0.00002658 instead of -0.00002000. Evaluate the first octant as
+`t (π/4 + (1 − t²) P(t²))`, then reflect into the original octant.
+At t = 0 and t = 1 the correction vanishes. This preserves the axis and
+diagonal endpoints independently of the fitted coefficients.
+
+To reconstruct P, interpolate `(atan(√u)/√u − π/4)/(1 − u)` at
+`u_j = (1 + cos((2j+1)π/18))/2` for j = 0,…,8, using high precision.
+This function is the integral from 0 to 1 of
+`x² / ((1+x²)(1+u x²))`. For fixed x > 0 the interpolation residual
+of `1/(1+u x²)` is `T₉(2u−1) / (T₉(−1−2/x²) (1+u x²))`.
+Multiplying by the linear denominator gives a degree-nine polynomial
+vanishing at the nodes and equal to one at u = −1/x². Since the absolute
+denominator is at least T₉(3) on the unit square, the angle error in
+exact arithmetic is at most `2(1−π/4)/(3√3 T₉(3)) < 2.13e−8` radians.
+Binary32 evaluation, quadrant recovery and summation add rounding error,
+which the independent readback tests measure separately.
 
 For a normal binary32 value q, half the distance to the closer neighbor
 is at least |q| times 2^-25. A smaller nonzero correction rounds away
