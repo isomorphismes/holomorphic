@@ -3,6 +3,8 @@ module Example.HolomorphicLive
 -- Maintained mathematical/rendering source for the generated Android fragment.
 -- Compiled by the registered Idris2 -> GLSL ES backend. The old GLSL template
 -- remains an independently named legacy baseline, not a generated fallback.
+-- Start at holomorphic_live. Follow render_field_at for the portrait,
+-- draw_marks_and_controls for interaction, or raw_probe for diagnostics.
 -- See docs/holomorphic-mathematical-contract.md and issue #55.
 
 import Shader.Source
@@ -10,72 +12,110 @@ import Shader.PhasePortrait
 
 %default total
 
+-- These projections keep the pair of complex polynomials distinct from the
+-- phase, log modulus, signed order and validity stored in a probe result.
+numerator_value : ShaderFloatTuple 4 -> ShaderFloatTuple 2
+numerator_value pair = vec2 (x pair) (y pair)
+
+denominator_value : ShaderFloatTuple 4 -> ShaderFloatTuple 2
+denominator_value pair = vec2 (z pair) (w pair)
+
+phase_of : ShaderFloatTuple 3 -> Double
+phase_of divisor = x divisor
+
+log_modulus_of : ShaderFloatTuple 3 -> Double
+log_modulus_of divisor = y divisor
+
+signed_order : ShaderFloatTuple 3 -> Double
+signed_order divisor = z divisor
+
+is_zero : ShaderFloatTuple 3 -> Bool
+is_zero divisor = signed_order divisor > 0.0
+
+is_pole : ShaderFloatTuple 3 -> Bool
+is_pole divisor = signed_order divisor < 0.0
+
+measurement_validity : ShaderFloatTuple 4 -> Double
+measurement_validity measurement = w measurement
+
+divisor_measurement : ShaderFloatTuple 4 -> ShaderFloatTuple 3
+divisor_measurement measurement = vec3 (x measurement) (y measurement) (z measurement)
+
+series_coordinate : ShaderFloatTuple 2 -> ShaderFloatTuple 2
+series_coordinate point = scale_components (1.0 / 3.0) point
+
+real_part : ShaderFloatTuple 2 -> Double
+real_part value = x value
+
+imaginary_part : ShaderFloatTuple 2 -> Double
+imaginary_part value = y value
+
 complex_multiply : ShaderFloatTuple 2 -> ShaderFloatTuple 2 -> ShaderFloatTuple 2
 complex_multiply left right =
-  vec2 (x left * x right - y left * y right)
-       (x left * y right + y left * x right)
+  vec2 (real_part left * real_part right - imaginary_part left * imaginary_part right)
+       (real_part left * imaginary_part right + imaginary_part left * real_part right)
 
 ||| The live five-term entire polynomial in the same fixed z/3 coordinate as
 ||| the 2026-10-10 Android renderer. Coefficient count and order are structural.
 ||| Horner evaluation changes association, not the mathematical polynomial.
-holomorphic_q5 : ShaderFloatTuple 2 -> SArray 5 (ShaderFloatTuple 2) -> ShaderFloatTuple 2
-holomorphic_q5 point coefficients =
-  let u = scale_components (1.0 / 3.0) point
-      c1 = array_at coefficients 0.0
-      c2 = array_at coefficients 1.0
-      c3 = array_at coefficients 2.0
-      c4 = array_at coefficients 3.0
-      c5 = array_at coefficients 4.0
-   in complex_multiply u
-        (add_components c1
-          (complex_multiply u
-            (add_components c2
-              (complex_multiply u
-                (add_components c3
-                  (complex_multiply u
-                    (add_components c4 (complex_multiply u c5))))))))
+original_exponent : ShaderFloatTuple 2 -> SArray 5 (ShaderFloatTuple 2) -> ShaderFloatTuple 2
+original_exponent point coefficients =
+  let coordinate = series_coordinate point
+      linear = array_at coefficients 0.0
+      quadratic = array_at coefficients 1.0
+      cubic = array_at coefficients 2.0
+      quartic = array_at coefficients 3.0
+      quintic = array_at coefficients 4.0
+      through_fourth = add_components quartic (complex_multiply coordinate quintic)
+      through_third = add_components cubic (complex_multiply coordinate through_fourth)
+      through_second = add_components quadratic (complex_multiply coordinate through_third)
+      through_first = add_components linear (complex_multiply coordinate through_second)
+   in complex_multiply coordinate through_first
 
 ||| Active coefficients are highest power first, ending in the constant.
 ||| The pair is F,G in the same complex coordinate u = z/3. No division
 ||| takes place here, so poles survive as zeros of the second polynomial.
 horner_step : ShaderFloatTuple 2 -> ShaderFloatTuple 4 -> ShaderFloatTuple 4 ->
               ShaderFloatTuple 4
-horner_step u prior coefficient =
-  let top = complex_multiply (vec2 (x prior) (y prior)) u
-      bottom = complex_multiply (vec2 (z prior) (w prior)) u
-   in add_components (vec4 (x top) (y top) (x bottom) (y bottom)) coefficient
+horner_step coordinate previous coefficient =
+  let numerator_product = complex_multiply (numerator_value previous) coordinate
+      denominator_product = complex_multiply (denominator_value previous) coordinate
+      products = vec4 (x numerator_product) (y numerator_product)
+                      (x denominator_product) (y denominator_product)
+   in add_components products coefficient
 
 covering
-series_pair : ShaderFloatTuple 2 -> Double -> SArray 33 (ShaderFloatTuple 4) ->
-              Double -> ShaderFloatTuple 4 -> ShaderFloatTuple 4
-series_pair u count series index prior =
-  if index < minF count 33.0
-     then let next = horner_step u prior (array_at series index)
-           in series_pair u count series (index + 1.0) next
-     else prior
+evaluate_numerator_and_denominator : ShaderFloatTuple 2 -> Double -> SArray 33 (ShaderFloatTuple 4) ->
+                                     Double -> ShaderFloatTuple 4 -> ShaderFloatTuple 4
+evaluate_numerator_and_denominator coordinate active_count coefficients index partial_pair =
+  if index < minF active_count 33.0
+     then let next_pair = horner_step coordinate partial_pair (array_at coefficients index)
+           in evaluate_numerator_and_denominator coordinate active_count coefficients (index + 1.0) next_pair
+     else partial_pair
 
 ||| Evaluate only one series in the fixed-divisor mode.
 covering
-series_log : ShaderFloatTuple 2 -> Double -> SArray 33 (ShaderFloatTuple 4) ->
-             Double -> ShaderFloatTuple 2 -> ShaderFloatTuple 2
-series_log u count series index prior =
-  if index < minF count 33.0
-     then let coefficient = array_at series index
-              next = add_components (complex_multiply prior u) (vec2 (x coefficient) (y coefficient))
-           in series_log u count series (index + 1.0) next
-     else prior
+wave_exponent_from : ShaderFloatTuple 2 -> Double -> SArray 33 (ShaderFloatTuple 4) ->
+                     Double -> ShaderFloatTuple 2 -> ShaderFloatTuple 2
+wave_exponent_from coordinate active_count coefficients index partial_sum =
+  if index < minF active_count 33.0
+     then let coefficient = array_at coefficients index
+              next_sum = add_components (complex_multiply partial_sum coordinate)
+                                        (vec2 (x coefficient) (y coefficient))
+           in wave_exponent_from coordinate active_count coefficients (index + 1.0) next_sum
+     else partial_sum
 
 ||| At a simple zero cancelled by an explicit pole (or vice versa),
 ||| the removed linear factor leaves the world-coordinate derivative.
 covering
-series_derivative : ShaderFloatTuple 2 -> Double -> SArray 33 (ShaderFloatTuple 4) ->
-                    Double -> ShaderFloatTuple 4 -> ShaderFloatTuple 4
-series_derivative u degree series index prior =
+world_derivatives_from : ShaderFloatTuple 2 -> Double -> SArray 33 (ShaderFloatTuple 4) ->
+                         Double -> ShaderFloatTuple 4 -> ShaderFloatTuple 4
+world_derivatives_from coordinate degree coefficients index partial_pair =
   if index < minF degree 33.0
-     then let coefficient = scale_components ((degree - index) / 3.0) (array_at series index)
-              next = horner_step u prior coefficient
-           in series_derivative u degree series (index + 1.0) next
-     else prior
+     then let derivative_coefficient = scale_components ((degree - index) / 3.0) (array_at coefficients index)
+              next_pair = horner_step coordinate partial_pair derivative_coefficient
+           in world_derivatives_from coordinate degree coefficients (index + 1.0) next_pair
+     else partial_pair
 
 ||| Select already computed scalars. Both alternatives have finite operands.
 choose_scalar : Bool -> Double -> Double -> Double
@@ -85,20 +125,20 @@ choose_scalar condition yes no = if condition then yes else no
 ||| Evaluate the degree-eight Chebyshev interpolant of
 ||| (atan(sqrt(u))/sqrt(u) - pi/4)/(1 - u) in Horner form.
 octant_correction : Double -> Double
-octant_correction u =
-  let a = 0.0012749174970199104 * u - 0.007228494741331712
-      b = a * u + 0.019259870761957436
-      c = b * u - 0.033754392723686716
-      d = c * u + 0.047223604046767446
-      e = d * u - 0.06117875757637405
-      f = e * u + 0.08123062555267777
-      g = f * u - 0.11873011472427665
-   in g * u + 0.214601828118056
+octant_correction slope_squared =
+  let linear = 0.0012749174970199104 * slope_squared - 0.007228494741331712
+      quadratic = linear * slope_squared + 0.019259870761957436
+      cubic = quadratic * slope_squared - 0.033754392723686716
+      quartic = cubic * slope_squared + 0.047223604046767446
+      quintic = quartic * slope_squared - 0.06117875757637405
+      degree_six = quintic * slope_squared + 0.08123062555267777
+      degree_seven = degree_six * slope_squared - 0.11873011472427665
+   in degree_seven * slope_squared + 0.214601828118056
 
 octant_phase : Double -> Double
 octant_phase slope =
-  let u = slope * slope
-   in slope * (0.7853981633974483 + (1.0 - u) * octant_correction u)
+  let slope_squared = slope * slope
+   in slope * (0.7853981633974483 + (1.0 - slope_squared) * octant_correction slope_squared)
 
 restore_phase : ShaderFloatTuple 2 -> Double -> Double
 restore_phase delta acute =
@@ -148,26 +188,38 @@ holomorphic_divisor_measure : ShaderFloatTuple 2 -> Double -> SArray 96 (ShaderF
 holomorphic_divisor_measure point count factors =
   divisor_measure_from point count factors 0.0 (vec3 0.0 0.0 0.0)
 
-||| Input family has disjoint, simple F and G roots. A coincident root of
-||| both series is outside this contract. Return validity separately.
+opposite_orders : Double -> Double -> Bool
+opposite_orders first_order second_order = first_order * second_order < 0.0
+
+||| A common root of the numerator and denominator is outside this family.
+||| A simple root cancelling an explicit factor leaves a derivative instead.
 covering
-quotient_measure : ShaderFloatTuple 2 -> Double -> SArray 33 (ShaderFloatTuple 4) ->
-                   ShaderFloatTuple 3 -> ShaderFloatTuple 4
-quotient_measure u count series base =
-  let pair = series_pair u count series 0.0 (vec4 0.0 0.0 0.0 0.0)
-      top = factor_measure_stable (vec2 (x pair) (y pair)) (vec3 0.0 0.0 1.0)
-      bottom = factor_measure_stable (vec2 (z pair) (w pair)) (vec3 0.0 0.0 (-1.0))
-      order = z top + z bottom
-      reduced = add_components base (add_components top bottom)
-      valid = if z top * z bottom < 0.0 then 0.0 else 1.0
-   in if z base * order < 0.0
-         then let derivative = series_derivative u (count - 1.0) series 0.0 (vec4 0.0 0.0 0.0 0.0)
-                  value = if order > 0.0 then vec2 (x derivative) (y derivative)
-                          else vec2 (z derivative) (w derivative)
-                  correction = factor_measure_stable value (vec3 0.0 0.0 order)
-               in vec4 (x reduced + x correction) (y reduced + y correction)
-                       (z reduced) (if z correction == 0.0 then valid else 0.0)
-         else vec4 (x reduced) (y reduced) (z reduced) valid
+measure_quotient_at : ShaderFloatTuple 2 -> Double -> SArray 33 (ShaderFloatTuple 4) ->
+                      ShaderFloatTuple 3 -> ShaderFloatTuple 4
+measure_quotient_at coordinate active_count coefficients explicit_divisor =
+  let pair = evaluate_numerator_and_denominator coordinate active_count coefficients
+                                               0.0 (vec4 0.0 0.0 0.0 0.0)
+      numerator = factor_measure_stable (numerator_value pair) (vec3 0.0 0.0 1.0)
+      denominator = factor_measure_stable (denominator_value pair) (vec3 0.0 0.0 (-1.0))
+      quotient_order = signed_order numerator + signed_order denominator
+      reduced = add_components explicit_divisor (add_components numerator denominator)
+      common_root = opposite_orders (signed_order numerator) (signed_order denominator)
+      validity = if common_root then 0.0 else 1.0
+   in if opposite_orders (signed_order explicit_divisor) quotient_order
+         then account_for_cancellation quotient_order reduced validity
+         else vec4 (phase_of reduced) (log_modulus_of reduced) (signed_order reduced) validity
+  where
+    account_for_cancellation : Double -> ShaderFloatTuple 3 -> Double -> ShaderFloatTuple 4
+    account_for_cancellation quotient_order reduced validity =
+      let derivatives = world_derivatives_from coordinate (active_count - 1.0) coefficients
+                                               0.0 (vec4 0.0 0.0 0.0 0.0)
+          derivative = if quotient_order > 0.0 then numerator_value derivatives
+                       else denominator_value derivatives
+          correction = factor_measure_stable derivative (vec3 0.0 0.0 quotient_order)
+       in vec4 (phase_of reduced + phase_of correction)
+               (log_modulus_of reduced + log_modulus_of correction)
+               (signed_order reduced)
+               (if signed_order correction == 0.0 then validity else 0.0)
 
 ||| Numerical output, before the Wegert colour mapping. The final component
 ||| identifies a usable produced sample; zero rejects nonfinite/erased output.
@@ -188,15 +240,15 @@ addition_marker entire divisor result =
           else if result == entire then 0.0 else 1.0
      else 1.0
 
-numerical_measure : ShaderFloatTuple 3 -> ShaderFloatTuple 2 -> ShaderFloatTuple 4
-numerical_measure divisor q =
-  let phase = x divisor + y q
-      log_modulus = y divisor + x q
+raw_phase_and_log_modulus : ShaderFloatTuple 3 -> ShaderFloatTuple 2 -> ShaderFloatTuple 4
+raw_phase_and_log_modulus divisor exponent =
+  let phase = phase_of divisor + imaginary_part exponent
+      log_modulus = log_modulus_of divisor + real_part exponent
       usable = finite_marker phase * finite_marker log_modulus *
-               finite_marker (x q) * finite_marker (y q) *
-               addition_marker (y q) (x divisor) phase *
-               addition_marker (x q) (y divisor) log_modulus
-   in vec4 phase log_modulus (z divisor) usable
+               finite_marker (real_part exponent) * finite_marker (imaginary_part exponent) *
+               addition_marker (imaginary_part exponent) (phase_of divisor) phase *
+               addition_marker (real_part exponent) (log_modulus_of divisor) log_modulus
+   in vec4 phase log_modulus (signed_order divisor) usable
 
 covering
 public export
@@ -204,19 +256,43 @@ holomorphic_measure : ShaderFloatTuple 2 -> Double -> SArray 96 (ShaderFloatTupl
                       SArray 5 (ShaderFloatTuple 2) -> ShaderFloatTuple 4
 holomorphic_measure point count factors coefficients =
   let divisor = holomorphic_divisor_measure point count factors
-      q = holomorphic_q5 point coefficients
-   in numerical_measure divisor q
+      exponent = original_exponent point coefficients
+   in raw_phase_and_log_modulus divisor exponent
 
-||| Reduce the entire term before adding a small divisor contribution. Adding
-||| a huge q first can erase a displaced pair in binary32. This preserves only
-||| the canonical colour coordinates; holomorphic_measure retains the raw log.
-colour_measure : ShaderFloatTuple 3 -> ShaderFloatTuple 2 -> ShaderFloatTuple 2
-colour_measure divisor q =
+||| Reduce the exponent first. In binary32 a very large exponent can erase
+||| a small divisor contribution if we add before reducing.
+periodic_coordinates_for_colour : ShaderFloatTuple 3 -> ShaderFloatTuple 2 -> ShaderFloatTuple 2
+periodic_coordinates_for_colour divisor exponent =
   let phase_period = 6.28318530717958647692
       log_period = 2.30258509299404568402
-      q_phase = y q - phase_period * floorF (y q / phase_period)
-      q_log = x q - log_period * floorF (x q / log_period)
-   in vec2 (q_phase + x divisor) (q_log + y divisor)
+      phase_shift = imaginary_part exponent - phase_period * floorF (imaginary_part exponent / phase_period)
+      log_shift = real_part exponent - log_period * floorF (real_part exponent / log_period)
+   in vec2 (phase_shift + phase_of divisor) (log_shift + log_modulus_of divisor)
+
+portrait_colour : ShaderFloatTuple 3 -> ShaderFloatTuple 2 -> ShaderFloatTuple 3
+portrait_colour divisor coordinates =
+  let regular_colour = wegert_rgb_from_measure coordinates
+   in if is_zero divisor then black
+      else if is_pole divisor then white
+      else regular_colour
+  where
+    black : ShaderFloatTuple 3
+    black = vec3 0.0 0.0 0.0
+
+    white : ShaderFloatTuple 3
+    white = vec3 1.0 1.0 1.0
+
+raw_probe : ShaderFloatTuple 4 -> ShaderFloatTuple 3 -> ShaderFloatTuple 2 -> ShaderFloatTuple 4
+raw_probe checked_divisor divisor exponent =
+  let raw = raw_phase_and_log_modulus divisor exponent
+   in vec4 (x raw) (y raw) (z raw) (measurement_validity checked_divisor * measurement_validity raw)
+
+||| Raw addition loss does not invalidate the separately reduced coordinates.
+precolour_probe : ShaderFloatTuple 4 -> ShaderFloatTuple 3 -> ShaderFloatTuple 2 -> ShaderFloatTuple 4
+precolour_probe checked_divisor divisor coordinates =
+  vec4 (x coordinates) (y coordinates) (signed_order divisor)
+       (finite_marker (x coordinates) * finite_marker (y coordinates) *
+        finite_marker (signed_order divisor) * measurement_validity checked_divisor)
 
 mix_rgb : ShaderFloatTuple 3 -> ShaderFloatTuple 3 -> Double -> ShaderFloatTuple 3
 mix_rgb before after weight =
@@ -368,24 +444,84 @@ motion_controls pixel resolution mode degree paused color =
       ink = if selected then vec3 0.04 0.08 0.09 else vec3 0.96 0.97 0.98
       paper = if selected then vec3 0.78 0.98 0.91 else vec3 0.045 0.055 0.075
       backdrop = mix_rgb color paper (disk * 0.92)
-      h = absF horizontal
-      v = if selected then vertical - 0.29 else vertical
-      bar = maxF (h - 0.43) (absF v - 0.055)
-      dots = sqrtF (h * h + (absF v - 0.232) * (absF v - 0.232)) - 0.085
-      wave = maxF (h - 0.51) (absF (v - 0.18 * sinF (6.28318530718 * horizontal)) - 0.075)
-      bars = maxF (absF (h - 0.177) - 0.075) (absF vertical - 0.37)
-      triangle = maxF (-0.23 - horizontal) (horizontal + 1.6 * absF vertical - 0.44)
-      shape = if button == 2.0 then wave else if button == 1.0 then minF bar dots
-              else if paused > 0.0 then triangle else bars
+      shape = motion_symbol_distance button selected horizontal vertical
       mark = 1.0 - smoothstepF (-0.9) 0.9 (shape * radius)
       cells = maxF 2.0 (floorF (radius * 0.095 + 0.5))
       label = if selected then degree_mask (horizontal * radius / cells)
                                             ((vertical + 0.34) * radius / cells) degree
               else 0.0
    in mix_rgb backdrop ink (disk * maxF mark label)
+  where
+    motion_symbol_distance : Double -> Bool -> Double -> Double -> Double
+    motion_symbol_distance button selected horizontal vertical =
+      let from_axis = absF horizontal
+          symbol_height = if selected then vertical - 0.29 else vertical
+          division_bar = maxF (from_axis - 0.43) (absF symbol_height - 0.055)
+          division_dots = sqrtF (from_axis * from_axis +
+                               (absF symbol_height - 0.232) * (absF symbol_height - 0.232)) - 0.085
+          wave = maxF (from_axis - 0.51)
+                      (absF (symbol_height - 0.18 * sinF (6.28318530718 * horizontal)) - 0.075)
+          pause_bars = maxF (absF (from_axis - 0.177) - 0.075) (absF vertical - 0.37)
+          play_triangle = maxF (-0.23 - horizontal) (horizontal + 1.6 * absF vertical - 0.44)
+       in if button == 2.0 then wave
+          else if button == 1.0 then minF division_bar division_dots
+          else if paused > 0.0 then play_triangle else pause_bars
 
-||| The output of this ordinary checked Idris function is the real Android
-||| fragment, not a typed copy sitting beside handwritten production GLSL.
+||| Restore the half-integer centre before projection. Interpolation can miss
+||| it by one unit in the last place, even for a tap on an exact zero.
+pixel_centre : ShaderFloatTuple 2 -> ShaderFloatTuple 2 -> ShaderFloatTuple 2
+pixel_centre ndc resolution =
+  let relative = scale_components 0.5 (add_components (vec2 1.0 1.0) ndc)
+   in vec2 (floorF (x relative * x resolution) + 0.5)
+           (floorF (y relative * y resolution) + 0.5)
+
+complex_point_at_pixel : ShaderFloatTuple 2 -> ShaderFloatTuple 2 -> Double -> ShaderFloatTuple 2
+complex_point_at_pixel pixel resolution pixels_per_unit =
+  scale_components (1.0 / pixels_per_unit)
+                   (subtract_components pixel (scale_components 0.5 resolution))
+
+opaque : ShaderFloatTuple 3 -> ShaderFloatTuple 4
+opaque colour = vec4 (x colour) (y colour) (z colour) 1.0
+
+-- Field modes and output requests are distinct Android uniforms.
+is_wave : Double -> Bool
+is_wave field = field == 1.0
+
+is_quotient : Double -> Bool
+is_quotient field = field == 2.0
+
+||| Only the quotient introduces additional zeros and poles.
+covering
+divisor_for_field : Double -> ShaderFloatTuple 3 -> ShaderFloatTuple 2 ->
+                    Double -> SArray 33 (ShaderFloatTuple 4) -> ShaderFloatTuple 4
+divisor_for_field field explicit_divisor coordinate active_count coefficients =
+  if is_quotient field
+     then measure_quotient_at coordinate active_count coefficients explicit_divisor
+     else vec4 (phase_of explicit_divisor) (log_modulus_of explicit_divisor)
+               (signed_order explicit_divisor) 1.0
+
+||| Wave and the original walk multiply by exp(exponent). For the quotient
+||| all contributions have already been included in the divisor.
+covering
+exponent_for_field : Double -> ShaderFloatTuple 2 -> ShaderFloatTuple 2 ->
+                     Double -> SArray 33 (ShaderFloatTuple 4) ->
+                     SArray 5 (ShaderFloatTuple 2) -> ShaderFloatTuple 2
+exponent_for_field field point coordinate active_count coefficients original_coefficients =
+  if is_wave field
+     then wave_exponent_from coordinate active_count coefficients 0.0 (vec2 0.0 0.0)
+     else if is_quotient field then vec2 0.0 0.0
+          else original_exponent point original_coefficients
+
+||| Outputs 1, 2 and 3 probe a supplied point. Output 4 draws just the
+||| portrait at the pixel. Output 0 adds the markers and controls.
+uses_probe_point : Double -> Bool
+uses_probe_point output =
+  let field_only = output == 4.0
+   in if field_only then False else output > 0.0
+
+pixels_per_complex_unit : ShaderFloatTuple 2 -> Double -> Double
+pixels_per_complex_unit resolution zoom = 0.42 * minF (x resolution) (y resolution) * zoom
+
 %export "glsles:fragment|v_ndc=in,u_resolution=uniform,u_zero_count=uniform,u_pole_count=uniform,u_zero_positions=uniform,u_pole_positions=uniform,u_remote_pole_positions=uniform,u_holomorphic_coefficients=uniform,u_divisor_count=uniform,u_divisor_factors=uniform,u_zoom=uniform,u_placement_kind=uniform,u_numeric_output=uniform,u_numeric_point=uniform,u_field_mode=uniform,u_series_count=uniform,u_series=uniform,u_paused=uniform"
 covering
 holomorphic_live : ShaderFloatTuple 2 -> ShaderFloatTuple 2 -> Int -> Int ->
@@ -395,61 +531,52 @@ holomorphic_live : ShaderFloatTuple 2 -> ShaderFloatTuple 2 -> Int -> Int ->
                    Double -> Int -> Int -> ShaderFloatTuple 2 -> Int -> Int ->
                    SArray 33 (ShaderFloatTuple 4) -> Int -> ShaderFloatTuple 4
 holomorphic_live ndc resolution zero_count pole_count zeros poles remote_positions
-                 coefficients divisor_count factors zoom placement_kind
-                 numeric_output numeric_point field_mode series_count series paused =
-  let pixel = scale_components 0.5 (add_components (vec2 1.0 1.0) ndc)
-      -- Interpolation of ndc can miss the center by an ulp. Restore the
-      -- half-integer sample before mapping it to the complex plane.
-      fragment_pixel = vec2 (floorF (x pixel * x resolution) + 0.5)
-                            (floorF (y pixel * y resolution) + 0.5)
-      pixel_radius = 0.42 * minF (x resolution) (y resolution) * zoom
-      displayed_point = scale_components (1.0 / pixel_radius)
-                              (subtract_components fragment_pixel (scale_components 0.5 resolution))
-      numeric_mode = int_to_double numeric_output
-      -- Mode four renders the displayed field alone. It uses the ordinary
-      -- viewport coordinates, unlike the three explicit numeric probe modes.
-      field_only = numeric_mode == 4.0
-      numerical = if field_only then False else numeric_mode > 0.0
-      raw_measure_output = numeric_mode == 1.0
-      precolour_measure_output = numeric_mode == 3.0
-      point = if numerical then numeric_point else displayed_point
-      base = holomorphic_divisor_measure point (int_to_double divisor_count) factors
-      mode = int_to_double field_mode
-      count = int_to_double series_count
-      u = scale_components (1.0 / 3.0) point
-      combined = if mode == 2.0 then quotient_measure u count series base
-                 else vec4 (x base) (y base) (z base) 1.0
-      divisor = vec3 (x combined) (y combined) (z combined)
-      q = if mode == 1.0 then series_log u count series 0.0 (vec2 0.0 0.0)
-          else if mode == 2.0 then vec2 0.0 0.0 else holomorphic_q5 point coefficients
-      measure = colour_measure divisor q
-      regular_color = wegert_rgb_from_measure measure
-      wegert_color = if z divisor > 0.0 then vec3 0.0 0.0 0.0
-                     else if z divisor < 0.0 then vec3 1.0 1.0 1.0
-                     else regular_color
-   in if raw_measure_output
-         then let raw = numerical_measure divisor q
-               in vec4 (x raw) (y raw) (z raw) (w combined * w raw)
-      -- The actual inputs to the shared Wegert colour function. Raw addition
-      -- loss does not invalidate finite pre-colour coordinates.
-      else if precolour_measure_output
-         then vec4 (x measure) (y measure) (z divisor)
-                   (finite_marker (x measure) * finite_marker (y measure) *
-                    finite_marker (z divisor) * w combined)
-      else if numeric_mode > 0.0 then vec4 (x wegert_color) (y wegert_color) (z wegert_color) 1.0
-      -- Keep all overlay loops and controls inside the overlay branch.
-      -- The full-screen field pass needs none of these operations.
-      else let zero_marks = zero_overlays_from fragment_pixel resolution pixel_radius
-                              (int_to_double zero_count) zeros 0.0 wegert_color
-               pole_marks = pole_overlays_from fragment_pixel resolution pixel_radius
-                              (int_to_double pole_count) poles 0.0 zero_marks
-               remote_marks = remote_overlays_from fragment_pixel resolution pixel_radius
-                                24.0 remote_positions 0.0 pole_marks
-               controls = draw_placement_controls fragment_pixel resolution placement_kind remote_marks
-               color = if mode > 0.0 then motion_controls fragment_pixel resolution mode
-                                    (count - 1.0) (int_to_double paused) controls
-                       else controls
-            in vec4 (x color) (y color) (z color) 1.0
+                 original_coefficients divisor_count factors zoom placement_kind
+                 numeric_output probe_point field_mode series_count coefficients paused =
+  let pixel = pixel_centre ndc resolution
+      pixels_per_unit = pixels_per_complex_unit resolution zoom
+      displayed_point = complex_point_at_pixel pixel resolution pixels_per_unit
+   in render_requested_pixel pixel pixels_per_unit displayed_point (int_to_double numeric_output)
+  where
+    render_requested_pixel : ShaderFloatTuple 2 -> Double -> ShaderFloatTuple 2 -> Double ->
+                             ShaderFloatTuple 4
+    render_requested_pixel pixel pixels_per_unit displayed_point output =
+      let probing = uses_probe_point output
+          wants_raw = output == 1.0
+          wants_precolour = output == 3.0
+          point = if probing then probe_point else displayed_point
+       in render_field_at point wants_raw wants_precolour
+      where
+        render_field_at : ShaderFloatTuple 2 -> Bool -> Bool -> ShaderFloatTuple 4
+        render_field_at point wants_raw wants_precolour =
+          let explicit_divisor = holomorphic_divisor_measure point (int_to_double divisor_count) factors
+              field = int_to_double field_mode
+              active_count = int_to_double series_count
+              coordinate = series_coordinate point
+              checked_divisor = divisor_for_field field explicit_divisor coordinate active_count coefficients
+              divisor = divisor_measurement checked_divisor
+              exponent = exponent_for_field field point coordinate active_count coefficients original_coefficients
+              coordinates = periodic_coordinates_for_colour divisor exponent
+              colour = portrait_colour divisor coordinates
+           in if wants_raw then raw_probe checked_divisor divisor exponent
+              else if wants_precolour then precolour_probe checked_divisor divisor coordinates
+              else if output > 0.0 then opaque colour
+              else draw_marks_and_controls field active_count colour
+          where
+            -- Keep every overlay loop inside the composite branch.
+            draw_marks_and_controls : Double -> Double -> ShaderFloatTuple 3 -> ShaderFloatTuple 4
+            draw_marks_and_controls field active_count portrait =
+              let with_zeros = zero_overlays_from pixel resolution pixels_per_unit
+                                                  (int_to_double zero_count) zeros 0.0 portrait
+                  with_poles = pole_overlays_from pixel resolution pixels_per_unit
+                                                  (int_to_double pole_count) poles 0.0 with_zeros
+                  with_remote_poles = remote_overlays_from pixel resolution pixels_per_unit
+                                                           24.0 remote_positions 0.0 with_poles
+                  controls = draw_placement_controls pixel resolution placement_kind with_remote_poles
+                  colour = if field > 0.0 then motion_controls pixel resolution field
+                                               (active_count - 1.0) (int_to_double paused) controls
+                           else controls
+               in opaque colour
 
 main : IO ()
 main = pure ()
