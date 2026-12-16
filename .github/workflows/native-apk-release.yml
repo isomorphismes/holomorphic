@@ -54,7 +54,7 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: isomorphismes/wegert
-          ref: main
+          ref: wegert
           path: .wegert-upstream
           persist-credentials: false
 

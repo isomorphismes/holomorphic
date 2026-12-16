@@ -3,7 +3,7 @@ name: Holomorphic Random Explorer APK
 on:
   pull_request:
     branches:
-      - main
+      - holomorphic
     paths:
       - '_/**'
       - '.github/workflows/ick-compilers.yml'
