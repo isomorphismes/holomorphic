@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Analytic Continuation Lasso Development, O=isomorphisms, C=US
+Signer #1 certificate SHA-256 digest: 27eee69b1cbeebc30eab35fe7eb5459c542784b4ccc68453a372cb6802ccf7cf
+Signer #1 certificate SHA-1 digest: b86345e05e27d2f29f6bb28f884233b5889f9a26
+Signer #1 certificate MD5 digest: 8ca2e65d22c3d4ee8d43e46992a88a89
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 5e542c2ffcf23f67251812c613042b49ded1dd5cdc6c8f42303a566b80f76b24
+Signer #1 public key SHA-1 digest: 05908ef635794925aaddd979330d5a6531f47c65
+Signer #1 public key MD5 digest: b1d5afc63aa3a37478e367f77255b3eb

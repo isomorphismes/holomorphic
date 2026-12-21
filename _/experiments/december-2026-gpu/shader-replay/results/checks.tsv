@@ -1,0 +1,23 @@
+condition	cases	within_test	outside_test
+backend stored RGBA8 frame equality	8	8	0
+original honors active count	64	64	0
+mutant honors active count	64	32	32
+before swift field and color	34	33	1
+before mesa field and color	34	34	0
+preaxis swift field and color	34	33	1
+preaxis mesa field and color	34	34	0
+fixed swift field and color	34	34	0
+fixed mesa field and color	34	34	0
+after swift field and color	34	34	0
+after mesa field and color	34	34	0
+Fock finite	108	63	45
+Fock finite and within 2 bytes	63	57	6
+Fock tiny unmodified	45	6	39
+Fock tiny modified	45	45	0
+Fock large unmodified	21	9	12
+Fock large modified	21	21	0
+log band original	41	37	4
+log band centered	41	41	0
+paired products 8dd3fc9	6	4	2
+paired products 7f3b759	6	6	0
+paired products after	6	6	0

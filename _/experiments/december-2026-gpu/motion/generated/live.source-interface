@@ -1,0 +1,21 @@
+schema=checked-shader-source-v1
+argument=0 vec2
+argument=1 vec2
+argument=2 int
+argument=3 int
+argument=4 float-tuple2[32]
+argument=5 float-tuple2[32]
+argument=6 float-tuple2[24]
+argument=7 float-tuple2[5]
+argument=8 int
+argument=9 float-tuple3[96]
+argument=10 float
+argument=11 int
+argument=12 int
+argument=13 vec2
+argument=14 int
+argument=15 int
+argument=16 float-tuple4[33]
+argument=17 int
+result vec4
+arithmetic=shader-profile-approximation; source Double does not promise binary64

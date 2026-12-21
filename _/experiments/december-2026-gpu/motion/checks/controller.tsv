@@ -1,0 +1,61 @@
+PASS	pinch 1000 -> 600 -> 120 pixels
+PASS	pinch preserves model and time
+PASS	pinch release does not insert
+PASS	wide tap places zero at 2+i
+PASS	wide drag moves zero to 3+2i without scrubbing or advancing time
+PASS	pinch reverses
+PASS	pole selector then tap places a pole at i
+PASS	tapped zero exactly cancels the new pole in the divisor
+PASS	zoom above former ceiling
+PASS	degenerate start rebases at first usable span
+PASS	pinch recovers from degenerate start
+PASS	invalid movement preserves zoom
+PASS	cancel preserves factors and resets gesture
+PASS	frozen qualification rejects editing
+PASS	launch in wave mode at time zero
+PASS	advance 17 ms
+PASS	pause freezes evolution
+PASS	select quotient while paused
+PASS	quotient degree cycle
+PASS	wave degree cycle
+PASS	controls preserve factors and camera
+PASS	paused quarter-width scrub advances three seconds without insertion
+PASS	scrub reverses
+PASS	resume does not catch up paused time
+PASS	no updates without focus
+PASS	resume one ordinary tick after focus loss
+PASS	portrait controls do not add factors
+PASS	320x480 second row selects pause, quotient, degree
+PASS	320x480 wave and pole buttons on different rows
+PASS	valid zoom survives a panel resize
+PASS	new aspect ratio brings the far corner within the series range
+PASS	1,800 ticks in both modes with 50 ms cap under long stalls
+PASS	all 24 orbit inputs stay at their time-zero positions over 1,800 ticks
+PASS	quadratic scrub at 3, 3i and 1.5 + 1.5i
+PASS	quadratic scrub at 3, 3i and 1.5 + 1.5i
+PASS	quadratic scrub at 3, 3i and 1.5 + 1.5i
+series	mode=1	degree=2	log_change=0.0480000007	phase_change=0.064000001	initial=1	origin_fixed=1	smooth=1	leading=1	zoom_invariant=1	structure=1
+PASS	live coefficients change the field smoothly and survive a pinch
+series	mode=2	degree=2	log_change=-0.361978983	phase_change=0.298930077	initial=1	origin_fixed=1	smooth=1	leading=1	zoom_invariant=1	structure=1
+PASS	live coefficients change the field smoothly and survive a pinch
+series	mode=1	degree=3	log_change=0.0796021699	phase_change=0.934410253	initial=1	origin_fixed=1	smooth=1	leading=1	zoom_invariant=1	structure=1
+PASS	live coefficients change the field smoothly and survive a pinch
+series	mode=2	degree=3	log_change=-0.38789777	phase_change=0.201121865	initial=1	origin_fixed=1	smooth=1	leading=1	zoom_invariant=1	structure=1
+PASS	live coefficients change the field smoothly and survive a pinch
+series	mode=1	degree=6	log_change=0.0790150836	phase_change=0.934691734	initial=1	origin_fixed=1	smooth=1	leading=1	zoom_invariant=1	structure=1
+PASS	live coefficients change the field smoothly and survive a pinch
+series	mode=2	degree=6	log_change=-0.159805539	phase_change=0.0404788882	initial=1	origin_fixed=1	smooth=1	leading=1	zoom_invariant=1	structure=1
+PASS	live coefficients change the field smoothly and survive a pinch
+series	mode=1	degree=12	log_change=0.0790150521	phase_change=0.93469173	initial=1	origin_fixed=1	smooth=1	leading=1	zoom_invariant=1	structure=1
+PASS	live coefficients change the field smoothly and survive a pinch
+series	mode=2	degree=12	log_change=-0.153485967	phase_change=0.144194977	initial=1	origin_fixed=1	smooth=1	leading=1	zoom_invariant=1	structure=1
+PASS	live coefficients change the field smoothly and survive a pinch
+series	mode=1	degree=24	log_change=0.0790150521	phase_change=0.93469173	initial=1	origin_fixed=1	smooth=1	leading=1	zoom_invariant=1	structure=1
+PASS	live coefficients change the field smoothly and survive a pinch
+series	mode=2	degree=24	log_change=-0.150842288	phase_change=0.138705816	initial=1	origin_fixed=1	smooth=1	leading=1	zoom_invariant=1	structure=1
+PASS	live coefficients change the field smoothly and survive a pinch
+series	mode=1	degree=32	log_change=0.0790150521	phase_change=0.93469173	initial=1	origin_fixed=1	smooth=1	leading=1	zoom_invariant=1	structure=1
+PASS	live coefficients change the field smoothly and survive a pinch
+series	mode=2	degree=32	log_change=-0.150832659	phase_change=0.138712823	initial=1	origin_fixed=1	smooth=1	leading=1	zoom_invariant=1	structure=1
+PASS	live coefficients change the field smoothly and survive a pinch
+checks=48 failures=0

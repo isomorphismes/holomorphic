@@ -1,0 +1,5 @@
+scene	camera_radius	descriptor_radius	phase	log	world_x	world_y	rgba
+original	1	1	0.05908203	0.0	0.0	0.0	212,142,152,255
+held	2	1	0.05908203	0.0	0.0	0.0	212,142,152,255
+cleared	2	2	0.0	0.0	0.0	0.0	212,141,155,255
+rebuilt	2	2	0.10623169	0.0	0.0	0.0	211,142,149,255

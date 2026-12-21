@@ -1,0 +1,14 @@
+wide zoom 0.119999997
+PASS pinch 1000 -> 600 -> 120 pixels
+PASS gesture preserves model
+PASS pinch release does not insert
+PASS next tap places zero at z=2+i in wide view
+PASS drag uses same wide transform
+PASS pinch reverses
+PASS zoom above former ceiling
+PASS degenerate start rebases at first usable span
+PASS pinch recovers from degenerate start
+PASS invalid movement preserves zoom
+PASS cancel preserves factors and resets gesture
+PASS frozen qualification rejects editing
+failures=0

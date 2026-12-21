@@ -1,0 +1,20 @@
+...........$HOST_PYTHON/lib/python3.12/zipfile/__init__.py:1650: UserWarning: Duplicate name: 'assets/continuation.frag'
+  return self._open_to_write(zinfo, force_zip64=force_zip64)
+...................
+----------------------------------------------------------------------
+Ran 30 tests in 0.009s
+
+OK
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.002s
+
+OK
+mkdir -p "$WORK/test-host-final"
+$WORK/buildtools/ick-host/bin/gcc -fno-link-libatomic -std=c11 -Wall -Wextra -Werror -Iandroid/app/src/main/cpp tests/test_holomorphic_walk.c android/app/src/main/cpp/holomorphic_walk.c -pthread -lm -o "$WORK/test-host-final/test-holomorphic-walk"
+mkdir -p "$WORK/test-host-final"
+$WORK/buildtools/ick-host/bin/gcc -fno-link-libatomic -std=c11 -Wall -Wextra -Werror _/tests/test-holo-divisor.c -lm -o "$WORK/test-host-final/test-holo-divisor"
+$WORK/test-host-final/test-holomorphic-walk
+holomorphic workers ready: count=3 score=0.0279399436 norm=1
+$WORK/test-host-final/test-holo-divisor
+PASS host exact divisor, multiplicities, displaced pairs, moving poles, input rejection

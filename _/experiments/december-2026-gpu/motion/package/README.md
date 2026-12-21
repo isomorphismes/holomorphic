@@ -1,0 +1,9 @@
+# C67 development package
+
+The two signed arm64-v8a packages were built from fresh checkouts of ff50144b68a7f20a58b620433958d3bbadecad7a on the same Linux host. They matched each other byte for byte. Both generated the fragment independently from the application source, using GLSL ES backend 8ecb501375110cb326e7fecb109f794185382112. Both fragments matched the measured fragment. See rebuild.sha256 and producer-identity.tsv.
+
+The original manifest, payload-independent Android resources and DEX files came from the December 12 C67 build (APK SHA-256 b450d769d1bba86d9ac3d7339b40ebb015d6c4bb038e206b9e87e958b82abb6c). The checked asset, provenance and native library were rebuilt. The native input binding is compiled from the generated hash, length and commit identifiers. The native verifier accepted the packaged inputs on Linux and refused a changed shader byte and a wrong compiler identity.
+
+The arm64 ICK stage comes from [the original application compiler build](https://github.com/isomorphismes/holomorphic/actions/runs/43715628850/artifacts/14163779342) and pins fbe86e23d55cfec2000c08e61deea2a407fd7175. Its downloaded zip SHA-256 was ff513190b6bf71411421b0ccd9ea8bdc32221e85a20c0acb507698d968fe5dfc. Android NDK r29 assembled the emitted application code, compiled the platform NativeActivity glue and linked for API 26. The build uses the Fortify adapter and signing registry at isomorphisms/ai-ci 66eba2c0e02276386ed9d736614348fd3416d48a. Android Build Tools 36 aligned and signed the package with the registered public development identity. The source verifier and signing registry check ran on Linux with the x86_64 ICK stage.
+
+The source, receipts and working fragment are included. The SDK, compilers and signing material are external. Installation, launch and physical GPU timing remain unmeasured.

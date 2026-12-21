@@ -1,0 +1,8 @@
+mkdir -p "$WORK/results/final-host"
+$WORK/bench/ick/bin/x86_64-linux-gnu-gcc -fno-link-libatomic -std=c11 -Wall -Wextra -Werror -Iandroid/app/src/main/cpp tests/test_holomorphic_walk.c android/app/src/main/cpp/holomorphic_walk.c -pthread -lm -o "$WORK/results/final-host/test-holomorphic-walk"
+mkdir -p "$WORK/results/final-host"
+$WORK/bench/ick/bin/x86_64-linux-gnu-gcc -fno-link-libatomic -std=c11 -Wall -Wextra -Werror _/tests/test-holo-divisor.c -lm -o "$WORK/results/final-host/test-holo-divisor"
+$WORK/results/final-host/test-holomorphic-walk
+holomorphic workers ready: count=3 score=0.0279399436 norm=1
+$WORK/results/final-host/test-holo-divisor
+PASS host exact divisor, multiplicities, displaced pairs, moving poles, input rejection

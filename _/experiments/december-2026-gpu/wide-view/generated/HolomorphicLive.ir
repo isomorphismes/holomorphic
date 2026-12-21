@@ -1,0 +1,1048 @@
+fragment(v_ndc : in F32x2, u_resolution : uniform F32x2, u_zero_count : uniform Int, u_pole_count : uniform Int, u_zero_positions : uniform F32x2[32], u_pole_positions : uniform F32x2[32], u_remote_pole_positions : uniform F32x2[24], u_holomorphic_coefficients : uniform F32x2[5], u_divisor_count : uniform Int, u_divisor_factors : uniform F32x3[96], u_zoom : uniform F32, u_placement_kind : uniform Int, u_numeric_output : uniform Int, u_numeric_point : uniform F32x2) -> F32x4
+_idris_t0 : F32x2 = vec2(1.0, 1.0)
+_idris_t1 : F32x2 = (_idris_t0 + v_ndc)
+_idris_t2 : F32x2 = (0.5 * _idris_t1)
+_idris_t3 : F32 = _idris_t2.x
+_idris_t4 : F32 = u_resolution.x
+_idris_t5 : F32 = (_idris_t3 * _idris_t4)
+_idris_t6 : F32 = floor(_idris_t5)
+_idris_t7 : F32 = (_idris_t6 + 0.5)
+_idris_t8 : F32 = _idris_t2.y
+_idris_t9 : F32 = u_resolution.y
+_idris_t10 : F32 = (_idris_t8 * _idris_t9)
+_idris_t11 : F32 = floor(_idris_t10)
+_idris_t12 : F32 = (_idris_t11 + 0.5)
+_idris_t13 : F32x2 = vec2(_idris_t7, _idris_t12)
+_idris_t14 : F32 = u_resolution.x
+_idris_t15 : F32 = u_resolution.y
+_idris_t16 : F32 = min(_idris_t14, _idris_t15)
+_idris_t17 : F32 = (0.42 * _idris_t16)
+_idris_t18 : F32 = (_idris_t17 * u_zoom)
+_idris_t19 : F32 = (1.0 / _idris_t18)
+_idris_t20 : F32x2 = (0.5 * u_resolution)
+_idris_t21 : F32x2 = (_idris_t13 - _idris_t20)
+_idris_t22 : F32x2 = (_idris_t19 * _idris_t21)
+_idris_t23 : F32 = float(u_numeric_output)
+_idris_t24 : Bool = (_idris_t23 == 4.0)
+_idris_t25 : Bool = if _idris_t24 {
+  yield true
+} else {
+  yield false
+}
+_idris_t26 : Bool = if _idris_t25 {
+  yield false
+} else {
+  _idris_t27 : Bool = (_idris_t23 > 0.0)
+  _idris_t28 : Bool = if _idris_t27 {
+    yield true
+  } else {
+    yield false
+  }
+  yield _idris_t28
+}
+_idris_t29 : Bool = (_idris_t23 == 1.0)
+_idris_t30 : Bool = if _idris_t29 {
+  yield true
+} else {
+  yield false
+}
+_idris_t31 : Bool = (_idris_t23 == 3.0)
+_idris_t32 : Bool = if _idris_t31 {
+  yield true
+} else {
+  yield false
+}
+_idris_t33 : F32x2 = if _idris_t26 {
+  yield u_numeric_point
+} else {
+  yield _idris_t22
+}
+_idris_t34 : F32 = float(u_divisor_count)
+_idris_t35 : F32x3 = vec3(0.0, 0.0, 0.0)
+_idris_t36 : F32x3 = bounded-loop _idris_t36_index_value < 96 active < _idris_t34 state _idris_t36_state from _idris_t35 {
+  _idris_t37 : F32x3 = u_divisor_factors[int(_idris_t36_index_value)]
+  _idris_t38 : F32 = _idris_t37.x
+  _idris_t39 : F32 = _idris_t37.y
+  _idris_t40 : F32x2 = vec2(_idris_t38, _idris_t39)
+  _idris_t41 : F32x2 = (_idris_t33 - _idris_t40)
+  _idris_t42 : F32 = _idris_t37.x
+  _idris_t43 : F32 = _idris_t37.y
+  _idris_t44 : F32x2 = vec2(_idris_t42, _idris_t43)
+  _idris_t45 : F32x2 = (_idris_t33 - _idris_t44)
+  _idris_t46 : F32 = _idris_t45.x
+  _idris_t47 : F32 = abs(_idris_t46)
+  _idris_t48 : F32 = _idris_t37.x
+  _idris_t49 : F32 = _idris_t37.y
+  _idris_t50 : F32x2 = vec2(_idris_t48, _idris_t49)
+  _idris_t51 : F32x2 = (_idris_t33 - _idris_t50)
+  _idris_t52 : F32 = _idris_t51.y
+  _idris_t53 : F32 = abs(_idris_t52)
+  _idris_t54 : F32 = min(_idris_t47, _idris_t53)
+  _idris_t55 : F32 = _idris_t37.x
+  _idris_t56 : F32 = _idris_t37.y
+  _idris_t57 : F32x2 = vec2(_idris_t55, _idris_t56)
+  _idris_t58 : F32x2 = (_idris_t33 - _idris_t57)
+  _idris_t59 : F32 = _idris_t58.x
+  _idris_t60 : F32 = abs(_idris_t59)
+  _idris_t61 : F32 = _idris_t37.x
+  _idris_t62 : F32 = _idris_t37.y
+  _idris_t63 : F32x2 = vec2(_idris_t61, _idris_t62)
+  _idris_t64 : F32x2 = (_idris_t33 - _idris_t63)
+  _idris_t65 : F32 = _idris_t64.y
+  _idris_t66 : F32 = abs(_idris_t65)
+  _idris_t67 : F32 = max(_idris_t60, _idris_t66)
+  _idris_t68 : Bool = (_idris_t67 > 0.0)
+  _idris_t69 : Bool = if _idris_t68 {
+    yield true
+  } else {
+    yield false
+  }
+  _idris_t70 : F32 = _idris_t37.x
+  _idris_t71 : F32 = _idris_t37.y
+  _idris_t72 : F32x2 = vec2(_idris_t70, _idris_t71)
+  _idris_t73 : F32x2 = (_idris_t33 - _idris_t72)
+  _idris_t74 : F32 = _idris_t73.x
+  _idris_t75 : F32 = abs(_idris_t74)
+  _idris_t76 : F32 = _idris_t37.x
+  _idris_t77 : F32 = _idris_t37.y
+  _idris_t78 : F32x2 = vec2(_idris_t76, _idris_t77)
+  _idris_t79 : F32x2 = (_idris_t33 - _idris_t78)
+  _idris_t80 : F32 = _idris_t79.y
+  _idris_t81 : F32 = abs(_idris_t80)
+  _idris_t82 : F32 = max(_idris_t75, _idris_t81)
+  _idris_t83 : F32 = if _idris_t69 {
+    yield _idris_t82
+  } else {
+    yield 1.0
+  }
+  _idris_t84 : F32 = (_idris_t54 / _idris_t83)
+  _idris_t85 : F32 = _idris_t37.x
+  _idris_t86 : F32 = _idris_t37.y
+  _idris_t87 : F32x2 = vec2(_idris_t85, _idris_t86)
+  _idris_t88 : F32x2 = (_idris_t33 - _idris_t87)
+  _idris_t89 : F32 = _idris_t88.x
+  _idris_t90 : F32 = abs(_idris_t89)
+  _idris_t91 : F32 = _idris_t37.x
+  _idris_t92 : F32 = _idris_t37.y
+  _idris_t93 : F32x2 = vec2(_idris_t91, _idris_t92)
+  _idris_t94 : F32x2 = (_idris_t33 - _idris_t93)
+  _idris_t95 : F32 = _idris_t94.y
+  _idris_t96 : F32 = abs(_idris_t95)
+  _idris_t97 : F32 = max(_idris_t90, _idris_t96)
+  _idris_t98 : Bool = (_idris_t97 > 0.0)
+  _idris_t99 : Bool = if _idris_t98 {
+    yield true
+  } else {
+    yield false
+  }
+  _idris_t100 : F32 = _idris_t37.x
+  _idris_t101 : F32 = _idris_t37.y
+  _idris_t102 : F32x2 = vec2(_idris_t100, _idris_t101)
+  _idris_t103 : F32x2 = (_idris_t33 - _idris_t102)
+  _idris_t104 : F32 = _idris_t103.x
+  _idris_t105 : F32 = abs(_idris_t104)
+  _idris_t106 : F32 = _idris_t37.x
+  _idris_t107 : F32 = _idris_t37.y
+  _idris_t108 : F32x2 = vec2(_idris_t106, _idris_t107)
+  _idris_t109 : F32x2 = (_idris_t33 - _idris_t108)
+  _idris_t110 : F32 = _idris_t109.y
+  _idris_t111 : F32 = abs(_idris_t110)
+  _idris_t112 : F32 = max(_idris_t105, _idris_t111)
+  _idris_t113 : F32 = if _idris_t99 {
+    yield _idris_t112
+  } else {
+    yield 1.0
+  }
+  _idris_t114 : F32 = _idris_t37.z
+  _idris_t115 : F32 = _idris_t37.x
+  _idris_t116 : F32 = _idris_t37.y
+  _idris_t117 : F32x2 = vec2(_idris_t115, _idris_t116)
+  _idris_t118 : F32x2 = (_idris_t33 - _idris_t117)
+  _idris_t119 : F32 = _idris_t118.x
+  _idris_t120 : F32 = abs(_idris_t119)
+  _idris_t121 : F32 = _idris_t37.x
+  _idris_t122 : F32 = _idris_t37.y
+  _idris_t123 : F32x2 = vec2(_idris_t121, _idris_t122)
+  _idris_t124 : F32x2 = (_idris_t33 - _idris_t123)
+  _idris_t125 : F32 = _idris_t124.y
+  _idris_t126 : F32 = abs(_idris_t125)
+  _idris_t127 : F32 = max(_idris_t120, _idris_t126)
+  _idris_t128 : Bool = (_idris_t127 > 0.0)
+  _idris_t129 : Bool = if _idris_t128 {
+    yield true
+  } else {
+    yield false
+  }
+  _idris_t130 : F32 = _idris_t37.z
+  _idris_t131 : F32 = if _idris_t129 {
+    yield 0.0
+  } else {
+    yield _idris_t130
+  }
+  _idris_t132 : F32 = (_idris_t84 * _idris_t84)
+  _idris_t133 : F32 = (1.0 - _idris_t132)
+  _idris_t134 : F32 = (0.0012749174970199104 * _idris_t132)
+  _idris_t135 : F32 = (_idris_t134 - 0.007228494741331712)
+  _idris_t136 : F32 = (_idris_t135 * _idris_t132)
+  _idris_t137 : F32 = (_idris_t136 + 0.019259870761957436)
+  _idris_t138 : F32 = (_idris_t137 * _idris_t132)
+  _idris_t139 : F32 = (_idris_t138 - 0.033754392723686716)
+  _idris_t140 : F32 = (_idris_t139 * _idris_t132)
+  _idris_t141 : F32 = (_idris_t140 + 0.047223604046767446)
+  _idris_t142 : F32 = (_idris_t141 * _idris_t132)
+  _idris_t143 : F32 = (_idris_t142 - 0.06117875757637405)
+  _idris_t144 : F32 = (_idris_t143 * _idris_t132)
+  _idris_t145 : F32 = (_idris_t144 + 0.08123062555267777)
+  _idris_t146 : F32 = (_idris_t145 * _idris_t132)
+  _idris_t147 : F32 = (_idris_t146 - 0.11873011472427665)
+  _idris_t148 : F32 = (_idris_t147 * _idris_t132)
+  _idris_t149 : F32 = (_idris_t148 + 0.214601828118056)
+  _idris_t150 : F32 = (_idris_t133 * _idris_t149)
+  _idris_t151 : F32 = (0.7853981633974483 + _idris_t150)
+  _idris_t152 : F32 = (_idris_t84 * _idris_t151)
+  _idris_t153 : F32 = _idris_t41.x
+  _idris_t154 : F32 = abs(_idris_t153)
+  _idris_t155 : F32 = _idris_t41.y
+  _idris_t156 : F32 = abs(_idris_t155)
+  _idris_t157 : Bool = (_idris_t154 < _idris_t156)
+  _idris_t158 : Bool = if _idris_t157 {
+    yield true
+  } else {
+    yield false
+  }
+  _idris_t159 : F32 = (1.5707963267948966 - _idris_t152)
+  _idris_t160 : F32 = if _idris_t158 {
+    yield _idris_t159
+  } else {
+    yield _idris_t152
+  }
+  _idris_t161 : F32 = _idris_t41.x
+  _idris_t162 : Bool = (_idris_t161 < 0.0)
+  _idris_t163 : Bool = if _idris_t162 {
+    yield true
+  } else {
+    yield false
+  }
+  _idris_t164 : F32 = (3.141592653589793 - _idris_t160)
+  _idris_t165 : F32 = if _idris_t163 {
+    yield _idris_t164
+  } else {
+    yield _idris_t160
+  }
+  _idris_t166 : F32 = _idris_t41.y
+  _idris_t167 : Bool = (_idris_t166 < 0.0)
+  _idris_t168 : Bool = if _idris_t167 {
+    yield true
+  } else {
+    yield false
+  }
+  _idris_t169 : F32 = (-_idris_t165)
+  _idris_t170 : F32 = if _idris_t168 {
+    yield _idris_t169
+  } else {
+    yield _idris_t165
+  }
+  _idris_t171 : F32 = log(_idris_t113)
+  _idris_t172 : F32 = (_idris_t84 * _idris_t84)
+  _idris_t173 : F32 = (1.0 + _idris_t172)
+  _idris_t174 : F32 = log(_idris_t173)
+  _idris_t175 : F32 = (0.5 * _idris_t174)
+  _idris_t176 : F32 = (_idris_t171 + _idris_t175)
+  _idris_t177 : F32 = (_idris_t114 * _idris_t170)
+  _idris_t178 : F32 = (_idris_t114 * _idris_t176)
+  _idris_t179 : F32x3 = vec3(_idris_t177, _idris_t178, _idris_t131)
+  _idris_t180 : F32x3 = (_idris_t36_state + _idris_t179)
+  _idris_t181 : F32 = (_idris_t36_index_value + 1.0)
+  yield _idris_t180
+}
+_idris_t182 : F32 = (1.0 / 3.0)
+_idris_t183 : F32x2 = (_idris_t182 * _idris_t33)
+_idris_t184 : F32x2 = u_holomorphic_coefficients[int(0.0)]
+_idris_t185 : F32x2 = u_holomorphic_coefficients[int(1.0)]
+_idris_t186 : F32x2 = u_holomorphic_coefficients[int(2.0)]
+_idris_t187 : F32x2 = u_holomorphic_coefficients[int(3.0)]
+_idris_t188 : F32x2 = u_holomorphic_coefficients[int(4.0)]
+_idris_t189 : F32 = _idris_t183.x
+_idris_t190 : F32 = _idris_t188.x
+_idris_t191 : F32 = (_idris_t189 * _idris_t190)
+_idris_t192 : F32 = _idris_t183.y
+_idris_t193 : F32 = _idris_t188.y
+_idris_t194 : F32 = (_idris_t192 * _idris_t193)
+_idris_t195 : F32 = (_idris_t191 - _idris_t194)
+_idris_t196 : F32 = _idris_t183.x
+_idris_t197 : F32 = _idris_t188.y
+_idris_t198 : F32 = (_idris_t196 * _idris_t197)
+_idris_t199 : F32 = _idris_t183.y
+_idris_t200 : F32 = _idris_t188.x
+_idris_t201 : F32 = (_idris_t199 * _idris_t200)
+_idris_t202 : F32 = (_idris_t198 + _idris_t201)
+_idris_t203 : F32x2 = vec2(_idris_t195, _idris_t202)
+_idris_t204 : F32x2 = (_idris_t187 + _idris_t203)
+_idris_t205 : F32 = _idris_t183.x
+_idris_t206 : F32 = _idris_t204.x
+_idris_t207 : F32 = (_idris_t205 * _idris_t206)
+_idris_t208 : F32 = _idris_t183.y
+_idris_t209 : F32 = _idris_t204.y
+_idris_t210 : F32 = (_idris_t208 * _idris_t209)
+_idris_t211 : F32 = (_idris_t207 - _idris_t210)
+_idris_t212 : F32 = _idris_t183.x
+_idris_t213 : F32 = _idris_t204.y
+_idris_t214 : F32 = (_idris_t212 * _idris_t213)
+_idris_t215 : F32 = _idris_t183.y
+_idris_t216 : F32 = _idris_t204.x
+_idris_t217 : F32 = (_idris_t215 * _idris_t216)
+_idris_t218 : F32 = (_idris_t214 + _idris_t217)
+_idris_t219 : F32x2 = vec2(_idris_t211, _idris_t218)
+_idris_t220 : F32x2 = (_idris_t186 + _idris_t219)
+_idris_t221 : F32 = _idris_t183.x
+_idris_t222 : F32 = _idris_t220.x
+_idris_t223 : F32 = (_idris_t221 * _idris_t222)
+_idris_t224 : F32 = _idris_t183.y
+_idris_t225 : F32 = _idris_t220.y
+_idris_t226 : F32 = (_idris_t224 * _idris_t225)
+_idris_t227 : F32 = (_idris_t223 - _idris_t226)
+_idris_t228 : F32 = _idris_t183.x
+_idris_t229 : F32 = _idris_t220.y
+_idris_t230 : F32 = (_idris_t228 * _idris_t229)
+_idris_t231 : F32 = _idris_t183.y
+_idris_t232 : F32 = _idris_t220.x
+_idris_t233 : F32 = (_idris_t231 * _idris_t232)
+_idris_t234 : F32 = (_idris_t230 + _idris_t233)
+_idris_t235 : F32x2 = vec2(_idris_t227, _idris_t234)
+_idris_t236 : F32x2 = (_idris_t185 + _idris_t235)
+_idris_t237 : F32 = _idris_t183.x
+_idris_t238 : F32 = _idris_t236.x
+_idris_t239 : F32 = (_idris_t237 * _idris_t238)
+_idris_t240 : F32 = _idris_t183.y
+_idris_t241 : F32 = _idris_t236.y
+_idris_t242 : F32 = (_idris_t240 * _idris_t241)
+_idris_t243 : F32 = (_idris_t239 - _idris_t242)
+_idris_t244 : F32 = _idris_t183.x
+_idris_t245 : F32 = _idris_t236.y
+_idris_t246 : F32 = (_idris_t244 * _idris_t245)
+_idris_t247 : F32 = _idris_t183.y
+_idris_t248 : F32 = _idris_t236.x
+_idris_t249 : F32 = (_idris_t247 * _idris_t248)
+_idris_t250 : F32 = (_idris_t246 + _idris_t249)
+_idris_t251 : F32x2 = vec2(_idris_t243, _idris_t250)
+_idris_t252 : F32x2 = (_idris_t184 + _idris_t251)
+_idris_t253 : F32 = _idris_t183.x
+_idris_t254 : F32 = _idris_t252.x
+_idris_t255 : F32 = (_idris_t253 * _idris_t254)
+_idris_t256 : F32 = _idris_t183.y
+_idris_t257 : F32 = _idris_t252.y
+_idris_t258 : F32 = (_idris_t256 * _idris_t257)
+_idris_t259 : F32 = (_idris_t255 - _idris_t258)
+_idris_t260 : F32 = _idris_t183.x
+_idris_t261 : F32 = _idris_t252.y
+_idris_t262 : F32 = (_idris_t260 * _idris_t261)
+_idris_t263 : F32 = _idris_t183.y
+_idris_t264 : F32 = _idris_t252.x
+_idris_t265 : F32 = (_idris_t263 * _idris_t264)
+_idris_t266 : F32 = (_idris_t262 + _idris_t265)
+_idris_t267 : F32x2 = vec2(_idris_t259, _idris_t266)
+_idris_t268 : F32 = _idris_t267.y
+_idris_t269 : F32 = _idris_t267.y
+_idris_t270 : F32 = (_idris_t269 / 6.283185307179586)
+_idris_t271 : F32 = floor(_idris_t270)
+_idris_t272 : F32 = (6.283185307179586 * _idris_t271)
+_idris_t273 : F32 = (_idris_t268 - _idris_t272)
+_idris_t274 : F32 = _idris_t267.x
+_idris_t275 : F32 = _idris_t267.x
+_idris_t276 : F32 = (_idris_t275 / 2.302585092994046)
+_idris_t277 : F32 = floor(_idris_t276)
+_idris_t278 : F32 = (2.302585092994046 * _idris_t277)
+_idris_t279 : F32 = (_idris_t274 - _idris_t278)
+_idris_t280 : F32 = _idris_t36.x
+_idris_t281 : F32 = (_idris_t273 + _idris_t280)
+_idris_t282 : F32 = _idris_t36.y
+_idris_t283 : F32 = (_idris_t279 + _idris_t282)
+_idris_t284 : F32x2 = vec2(_idris_t281, _idris_t283)
+_idris_t285 : F32 = _idris_t284.x
+_idris_t286 : F32 = _idris_t284.y
+_idris_t287 : F32 = (_idris_t285 / 6.283185307179586)
+_idris_t288 : F32 = floor(_idris_t287)
+_idris_t289 : F32 = (_idris_t287 - _idris_t288)
+_idris_t290 : F32 = (360.0 * _idris_t289)
+_idris_t291 : F32 = (_idris_t286 / 2.302585092994046)
+_idris_t292 : F32 = floor(_idris_t291)
+_idris_t293 : F32 = (_idris_t291 - _idris_t292)
+_idris_t294 : F32 = (4.0 * _idris_t293)
+_idris_t295 : F32 = (66.0 + _idris_t294)
+_idris_t296 : F32 = (_idris_t290 / 100.0)
+_idris_t297 : F32 = floor(_idris_t296)
+_idris_t298 : F32 = (_idris_t296 - _idris_t297)
+_idris_t299 : F32 = (3.0 * _idris_t298)
+_idris_t300 : F32 = (_idris_t295 + _idris_t299)
+_idris_t301 : F32 = (_idris_t290 * 3.141592653589793)
+_idris_t302 : F32 = (_idris_t301 / 180.0)
+_idris_t303 : F32 = cos(_idris_t302)
+_idris_t304 : F32 = (45.0 * _idris_t303)
+_idris_t305 : F32 = sin(_idris_t302)
+_idris_t306 : F32 = (45.0 * _idris_t305)
+_idris_t307 : Bool = (_idris_t300 > 8.0)
+_idris_t308 : Bool = if _idris_t307 {
+  yield true
+} else {
+  yield false
+}
+_idris_t309 : F32 = if _idris_t308 {
+  _idris_t311 : F32 = (_idris_t300 + 16.0)
+  _idris_t312 : F32 = (_idris_t311 / 116.0)
+  _idris_t313 : F32 = pow(_idris_t312, 3.0)
+  yield _idris_t313
+} else {
+  _idris_t310 : F32 = (_idris_t300 / 903.2962962962963)
+  yield _idris_t310
+}
+_idris_t314 : F32 = (13.0 * _idris_t300)
+_idris_t315 : F32 = (_idris_t304 / _idris_t314)
+_idris_t316 : F32 = (_idris_t315 + 0.19783982482140777)
+_idris_t317 : F32 = (13.0 * _idris_t300)
+_idris_t318 : F32 = (_idris_t306 / _idris_t317)
+_idris_t319 : F32 = (_idris_t318 + 0.46833630293240974)
+_idris_t320 : F32 = (9.0 * _idris_t309)
+_idris_t321 : F32 = (_idris_t320 * _idris_t316)
+_idris_t322 : F32 = (4.0 * _idris_t319)
+_idris_t323 : F32 = (_idris_t321 / _idris_t322)
+_idris_t324 : F32 = (3.0 * _idris_t316)
+_idris_t325 : F32 = (12.0 - _idris_t324)
+_idris_t326 : F32 = (20.0 * _idris_t319)
+_idris_t327 : F32 = (_idris_t325 - _idris_t326)
+_idris_t328 : F32 = (_idris_t309 * _idris_t327)
+_idris_t329 : F32 = (4.0 * _idris_t319)
+_idris_t330 : F32 = (_idris_t328 / _idris_t329)
+_idris_t331 : F32 = (3.2404542 * _idris_t323)
+_idris_t332 : F32 = (1.5371385 * _idris_t309)
+_idris_t333 : F32 = (_idris_t331 - _idris_t332)
+_idris_t334 : F32 = (0.4985314 * _idris_t330)
+_idris_t335 : F32 = (_idris_t333 - _idris_t334)
+_idris_t336 : F32 = (-0.969266)
+_idris_t337 : F32 = (_idris_t336 * _idris_t323)
+_idris_t338 : F32 = (1.8760108 * _idris_t309)
+_idris_t339 : F32 = (_idris_t337 + _idris_t338)
+_idris_t340 : F32 = (0.041556 * _idris_t330)
+_idris_t341 : F32 = (_idris_t339 + _idris_t340)
+_idris_t342 : F32 = (0.0556434 * _idris_t323)
+_idris_t343 : F32 = (0.2040259 * _idris_t309)
+_idris_t344 : F32 = (_idris_t342 - _idris_t343)
+_idris_t345 : F32 = (1.0572252 * _idris_t330)
+_idris_t346 : F32 = (_idris_t344 + _idris_t345)
+_idris_t347 : F32 = max(_idris_t335, 0.0)
+_idris_t348 : Bool = (_idris_t347 <= 0.0031308)
+_idris_t349 : Bool = if _idris_t348 {
+  yield true
+} else {
+  yield false
+}
+_idris_t350 : F32 = if _idris_t349 {
+  _idris_t355 : F32 = (12.92 * _idris_t347)
+  yield _idris_t355
+} else {
+  _idris_t351 : F32 = (1.0 / 2.4)
+  _idris_t352 : F32 = pow(_idris_t347, _idris_t351)
+  _idris_t353 : F32 = (1.055 * _idris_t352)
+  _idris_t354 : F32 = (_idris_t353 - 0.055)
+  yield _idris_t354
+}
+_idris_t356 : F32 = clamp(_idris_t350, 0.0, 1.0)
+_idris_t357 : F32 = max(_idris_t341, 0.0)
+_idris_t358 : Bool = (_idris_t357 <= 0.0031308)
+_idris_t359 : Bool = if _idris_t358 {
+  yield true
+} else {
+  yield false
+}
+_idris_t360 : F32 = if _idris_t359 {
+  _idris_t365 : F32 = (12.92 * _idris_t357)
+  yield _idris_t365
+} else {
+  _idris_t361 : F32 = (1.0 / 2.4)
+  _idris_t362 : F32 = pow(_idris_t357, _idris_t361)
+  _idris_t363 : F32 = (1.055 * _idris_t362)
+  _idris_t364 : F32 = (_idris_t363 - 0.055)
+  yield _idris_t364
+}
+_idris_t366 : F32 = clamp(_idris_t360, 0.0, 1.0)
+_idris_t367 : F32 = max(_idris_t346, 0.0)
+_idris_t368 : Bool = (_idris_t367 <= 0.0031308)
+_idris_t369 : Bool = if _idris_t368 {
+  yield true
+} else {
+  yield false
+}
+_idris_t370 : F32 = if _idris_t369 {
+  _idris_t375 : F32 = (12.92 * _idris_t367)
+  yield _idris_t375
+} else {
+  _idris_t371 : F32 = (1.0 / 2.4)
+  _idris_t372 : F32 = pow(_idris_t367, _idris_t371)
+  _idris_t373 : F32 = (1.055 * _idris_t372)
+  _idris_t374 : F32 = (_idris_t373 - 0.055)
+  yield _idris_t374
+}
+_idris_t376 : F32 = clamp(_idris_t370, 0.0, 1.0)
+_idris_t377 : F32x3 = vec3(_idris_t356, _idris_t366, _idris_t376)
+_idris_t378 : F32 = _idris_t36.z
+_idris_t379 : Bool = (_idris_t378 > 0.0)
+_idris_t380 : Bool = if _idris_t379 {
+  yield true
+} else {
+  yield false
+}
+_idris_t381 : F32x3 = if _idris_t380 {
+  _idris_t387 : F32x3 = vec3(0.0, 0.0, 0.0)
+  yield _idris_t387
+} else {
+  _idris_t382 : F32 = _idris_t36.z
+  _idris_t383 : Bool = (_idris_t382 < 0.0)
+  _idris_t384 : Bool = if _idris_t383 {
+    yield true
+  } else {
+    yield false
+  }
+  _idris_t385 : F32x3 = if _idris_t384 {
+    _idris_t386 : F32x3 = vec3(1.0, 1.0, 1.0)
+    yield _idris_t386
+  } else {
+    yield _idris_t377
+  }
+  yield _idris_t385
+}
+_idris_t388 : F32 = if _idris_t25 {
+  yield 0.0
+} else {
+  _idris_t389 : F32 = float(u_zero_count)
+  yield _idris_t389
+}
+_idris_t390 : F32x3 = bounded-loop _idris_t390_index_value < 32 active < _idris_t388 state _idris_t390_state from _idris_t381 {
+  _idris_t391 : F32x2 = (0.5 * u_resolution)
+  _idris_t392 : F32x2 = u_zero_positions[int(_idris_t390_index_value)]
+  _idris_t393 : F32x2 = (_idris_t18 * _idris_t392)
+  _idris_t394 : F32x2 = (_idris_t391 + _idris_t393)
+  _idris_t395 : F32 = (9.0 - 1.25)
+  _idris_t396 : F32 = (9.0 + 1.25)
+  _idris_t397 : F32x2 = (_idris_t13 - _idris_t394)
+  _idris_t398 : F32 = length(_idris_t397)
+  _idris_t399 : F32 = smoothstep(_idris_t395, _idris_t396, _idris_t398)
+  _idris_t400 : F32 = (1.0 - _idris_t399)
+  _idris_t401 : F32 = (5.0 - 1.25)
+  _idris_t402 : F32 = (5.0 + 1.25)
+  _idris_t403 : F32x2 = (_idris_t13 - _idris_t394)
+  _idris_t404 : F32 = length(_idris_t403)
+  _idris_t405 : F32 = smoothstep(_idris_t401, _idris_t402, _idris_t404)
+  _idris_t406 : F32 = (1.0 - _idris_t405)
+  _idris_t407 : F32 = (_idris_t400 - _idris_t406)
+  _idris_t408 : F32 = max(0.0, _idris_t407)
+  _idris_t409 : F32x3 = vec3(0.04, 0.04, 0.04)
+  _idris_t410 : F32 = (1.0 - _idris_t408)
+  _idris_t411 : F32x3 = (_idris_t410 * _idris_t390_state)
+  _idris_t412 : F32x3 = (_idris_t408 * _idris_t409)
+  _idris_t413 : F32x3 = (_idris_t411 + _idris_t412)
+  _idris_t414 : F32 = (6.8 - 1.25)
+  _idris_t415 : F32 = (6.8 + 1.25)
+  _idris_t416 : F32x2 = (_idris_t13 - _idris_t394)
+  _idris_t417 : F32 = length(_idris_t416)
+  _idris_t418 : F32 = smoothstep(_idris_t414, _idris_t415, _idris_t417)
+  _idris_t419 : F32 = (1.0 - _idris_t418)
+  _idris_t420 : F32 = (5.5 - 1.25)
+  _idris_t421 : F32 = (5.5 + 1.25)
+  _idris_t422 : F32x2 = (_idris_t13 - _idris_t394)
+  _idris_t423 : F32 = length(_idris_t422)
+  _idris_t424 : F32 = smoothstep(_idris_t420, _idris_t421, _idris_t423)
+  _idris_t425 : F32 = (1.0 - _idris_t424)
+  _idris_t426 : F32 = (_idris_t419 - _idris_t425)
+  _idris_t427 : F32 = max(0.0, _idris_t426)
+  _idris_t428 : F32x3 = vec3(0.98, 0.98, 0.98)
+  _idris_t429 : F32 = (1.0 - _idris_t427)
+  _idris_t430 : F32x3 = (_idris_t429 * _idris_t413)
+  _idris_t431 : F32x3 = (_idris_t427 * _idris_t428)
+  _idris_t432 : F32x3 = (_idris_t430 + _idris_t431)
+  _idris_t433 : F32 = (_idris_t390_index_value + 1.0)
+  yield _idris_t432
+}
+_idris_t434 : F32 = if _idris_t25 {
+  yield 0.0
+} else {
+  _idris_t435 : F32 = float(u_pole_count)
+  yield _idris_t435
+}
+_idris_t436 : F32x3 = bounded-loop _idris_t436_index_value < 32 active < _idris_t434 state _idris_t436_state from _idris_t390 {
+  _idris_t437 : F32x2 = (0.5 * u_resolution)
+  _idris_t438 : F32x2 = u_pole_positions[int(_idris_t436_index_value)]
+  _idris_t439 : F32x2 = (_idris_t18 * _idris_t438)
+  _idris_t440 : F32x2 = (_idris_t437 + _idris_t439)
+  _idris_t441 : F32 = (-7.0)
+  _idris_t442 : F32 = (-7.0)
+  _idris_t443 : F32x2 = vec2(_idris_t441, _idris_t442)
+  _idris_t444 : F32x2 = (_idris_t440 + _idris_t443)
+  _idris_t445 : F32x2 = vec2(7.0, 7.0)
+  _idris_t446 : F32x2 = (_idris_t440 + _idris_t445)
+  _idris_t447 : F32x2 = (_idris_t446 - _idris_t444)
+  _idris_t448 : F32 = dot(_idris_t447, _idris_t447)
+  _idris_t449 : F32 = max(_idris_t448, 1e-6)
+  _idris_t450 : F32x2 = (_idris_t13 - _idris_t444)
+  _idris_t451 : F32 = dot(_idris_t450, _idris_t447)
+  _idris_t452 : F32 = (_idris_t451 / _idris_t449)
+  _idris_t453 : F32 = clamp(_idris_t452, 0.0, 1.0)
+  _idris_t454 : F32x2 = (_idris_t453 * _idris_t447)
+  _idris_t455 : F32x2 = (_idris_t444 + _idris_t454)
+  _idris_t456 : F32x2 = (_idris_t13 - _idris_t455)
+  _idris_t457 : F32 = length(_idris_t456)
+  _idris_t458 : F32 = (2.4 - 1.0)
+  _idris_t459 : F32 = (2.4 + 1.0)
+  _idris_t460 : F32 = smoothstep(_idris_t458, _idris_t459, _idris_t457)
+  _idris_t461 : F32 = (1.0 - _idris_t460)
+  _idris_t462 : F32 = (-7.0)
+  _idris_t463 : F32x2 = vec2(_idris_t462, 7.0)
+  _idris_t464 : F32x2 = (_idris_t440 + _idris_t463)
+  _idris_t465 : F32 = (-7.0)
+  _idris_t466 : F32x2 = vec2(7.0, _idris_t465)
+  _idris_t467 : F32x2 = (_idris_t440 + _idris_t466)
+  _idris_t468 : F32x2 = (_idris_t467 - _idris_t464)
+  _idris_t469 : F32 = dot(_idris_t468, _idris_t468)
+  _idris_t470 : F32 = max(_idris_t469, 1e-6)
+  _idris_t471 : F32x2 = (_idris_t13 - _idris_t464)
+  _idris_t472 : F32 = dot(_idris_t471, _idris_t468)
+  _idris_t473 : F32 = (_idris_t472 / _idris_t470)
+  _idris_t474 : F32 = clamp(_idris_t473, 0.0, 1.0)
+  _idris_t475 : F32x2 = (_idris_t474 * _idris_t468)
+  _idris_t476 : F32x2 = (_idris_t464 + _idris_t475)
+  _idris_t477 : F32x2 = (_idris_t13 - _idris_t476)
+  _idris_t478 : F32 = length(_idris_t477)
+  _idris_t479 : F32 = (2.4 - 1.0)
+  _idris_t480 : F32 = (2.4 + 1.0)
+  _idris_t481 : F32 = smoothstep(_idris_t479, _idris_t480, _idris_t478)
+  _idris_t482 : F32 = (1.0 - _idris_t481)
+  _idris_t483 : F32x3 = vec3(0.04, 0.04, 0.04)
+  _idris_t484 : F32 = max(_idris_t461, _idris_t482)
+  _idris_t485 : F32 = (1.0 - _idris_t484)
+  _idris_t486 : F32x3 = (_idris_t485 * _idris_t436_state)
+  _idris_t487 : F32x3 = (_idris_t484 * _idris_t483)
+  _idris_t488 : F32x3 = (_idris_t486 + _idris_t487)
+  _idris_t489 : F32 = (_idris_t436_index_value + 1.0)
+  yield _idris_t488
+}
+_idris_t490 : F32 = if _idris_t25 {
+  yield 0.0
+} else {
+  yield 24.0
+}
+_idris_t491 : F32x3 = bounded-loop _idris_t491_index_value < 24 active < _idris_t490 state _idris_t491_state from _idris_t436 {
+  _idris_t492 : F32x2 = (0.5 * u_resolution)
+  _idris_t493 : F32x2 = u_remote_pole_positions[int(_idris_t491_index_value)]
+  _idris_t494 : F32x2 = (_idris_t18 * _idris_t493)
+  _idris_t495 : F32x2 = (_idris_t492 + _idris_t494)
+  _idris_t496 : F32 = (-7.0)
+  _idris_t497 : F32 = (-7.0)
+  _idris_t498 : F32x2 = vec2(_idris_t496, _idris_t497)
+  _idris_t499 : F32x2 = (_idris_t495 + _idris_t498)
+  _idris_t500 : F32x2 = vec2(7.0, 7.0)
+  _idris_t501 : F32x2 = (_idris_t495 + _idris_t500)
+  _idris_t502 : F32x2 = (_idris_t501 - _idris_t499)
+  _idris_t503 : F32 = dot(_idris_t502, _idris_t502)
+  _idris_t504 : F32 = max(_idris_t503, 1e-6)
+  _idris_t505 : F32x2 = (_idris_t13 - _idris_t499)
+  _idris_t506 : F32 = dot(_idris_t505, _idris_t502)
+  _idris_t507 : F32 = (_idris_t506 / _idris_t504)
+  _idris_t508 : F32 = clamp(_idris_t507, 0.0, 1.0)
+  _idris_t509 : F32x2 = (_idris_t508 * _idris_t502)
+  _idris_t510 : F32x2 = (_idris_t499 + _idris_t509)
+  _idris_t511 : F32x2 = (_idris_t13 - _idris_t510)
+  _idris_t512 : F32 = length(_idris_t511)
+  _idris_t513 : F32 = (2.4 - 1.0)
+  _idris_t514 : F32 = (2.4 + 1.0)
+  _idris_t515 : F32 = smoothstep(_idris_t513, _idris_t514, _idris_t512)
+  _idris_t516 : F32 = (1.0 - _idris_t515)
+  _idris_t517 : F32 = (-7.0)
+  _idris_t518 : F32x2 = vec2(_idris_t517, 7.0)
+  _idris_t519 : F32x2 = (_idris_t495 + _idris_t518)
+  _idris_t520 : F32 = (-7.0)
+  _idris_t521 : F32x2 = vec2(7.0, _idris_t520)
+  _idris_t522 : F32x2 = (_idris_t495 + _idris_t521)
+  _idris_t523 : F32x2 = (_idris_t522 - _idris_t519)
+  _idris_t524 : F32 = dot(_idris_t523, _idris_t523)
+  _idris_t525 : F32 = max(_idris_t524, 1e-6)
+  _idris_t526 : F32x2 = (_idris_t13 - _idris_t519)
+  _idris_t527 : F32 = dot(_idris_t526, _idris_t523)
+  _idris_t528 : F32 = (_idris_t527 / _idris_t525)
+  _idris_t529 : F32 = clamp(_idris_t528, 0.0, 1.0)
+  _idris_t530 : F32x2 = (_idris_t529 * _idris_t523)
+  _idris_t531 : F32x2 = (_idris_t519 + _idris_t530)
+  _idris_t532 : F32x2 = (_idris_t13 - _idris_t531)
+  _idris_t533 : F32 = length(_idris_t532)
+  _idris_t534 : F32 = (2.4 - 1.0)
+  _idris_t535 : F32 = (2.4 + 1.0)
+  _idris_t536 : F32 = smoothstep(_idris_t534, _idris_t535, _idris_t533)
+  _idris_t537 : F32 = (1.0 - _idris_t536)
+  _idris_t538 : F32x3 = vec3(0.04, 0.04, 0.04)
+  _idris_t539 : F32 = max(_idris_t516, _idris_t537)
+  _idris_t540 : F32 = (1.0 - _idris_t539)
+  _idris_t541 : F32x3 = (_idris_t540 * _idris_t491_state)
+  _idris_t542 : F32x3 = (_idris_t539 * _idris_t538)
+  _idris_t543 : F32x3 = (_idris_t541 + _idris_t542)
+  _idris_t544 : F32 = (_idris_t491_index_value + 1.0)
+  yield _idris_t543
+}
+_idris_t545 : F32 = u_resolution.x
+_idris_t546 : F32 = u_resolution.y
+_idris_t547 : F32 = min(_idris_t545, _idris_t546)
+_idris_t548 : F32 = (0.048 * _idris_t547)
+_idris_t549 : F32 = clamp(_idris_t548, 26.0, 38.0)
+_idris_t550 : F32 = (_idris_t549 + 16.0)
+_idris_t551 : F32 = (_idris_t549 + 16.0)
+_idris_t552 : F32x2 = vec2(_idris_t550, _idris_t551)
+_idris_t553 : F32 = _idris_t552.x
+_idris_t554 : F32 = (2.0 * _idris_t549)
+_idris_t555 : F32 = (_idris_t553 + _idris_t554)
+_idris_t556 : F32 = (_idris_t555 + 14.0)
+_idris_t557 : F32 = _idris_t552.y
+_idris_t558 : F32x2 = vec2(_idris_t556, _idris_t557)
+_idris_t559 : F32 = float(u_placement_kind)
+_idris_t560 : Bool = (_idris_t559 == 0.0)
+_idris_t561 : Bool = if _idris_t560 {
+  yield true
+} else {
+  yield false
+}
+_idris_t562 : F32 = float(u_placement_kind)
+_idris_t563 : Bool = (_idris_t562 == 1.0)
+_idris_t564 : Bool = if _idris_t563 {
+  yield true
+} else {
+  yield false
+}
+_idris_t565 : F32 = (_idris_t549 - 1.25)
+_idris_t566 : F32 = (_idris_t549 + 1.25)
+_idris_t567 : F32x2 = (_idris_t13 - _idris_t552)
+_idris_t568 : F32 = length(_idris_t567)
+_idris_t569 : F32 = smoothstep(_idris_t565, _idris_t566, _idris_t568)
+_idris_t570 : F32 = (1.0 - _idris_t569)
+_idris_t571 : F32x3 = if _idris_t561 {
+  _idris_t573 : F32x3 = vec3(0.94, 0.94, 0.94)
+  yield _idris_t573
+} else {
+  _idris_t572 : F32x3 = vec3(0.04, 0.04, 0.04)
+  yield _idris_t572
+}
+_idris_t574 : F32x3 = if _idris_t561 {
+  _idris_t576 : F32x3 = vec3(0.05, 0.05, 0.05)
+  yield _idris_t576
+} else {
+  _idris_t575 : F32x3 = vec3(0.96, 0.96, 0.96)
+  yield _idris_t575
+}
+_idris_t577 : F32 = (_idris_t570 * 0.86)
+_idris_t578 : F32 = (1.0 - _idris_t577)
+_idris_t579 : F32x3 = (_idris_t578 * _idris_t491)
+_idris_t580 : F32x3 = (_idris_t577 * _idris_t571)
+_idris_t581 : F32x3 = (_idris_t579 + _idris_t580)
+_idris_t582 : F32 = (_idris_t549 * 0.4)
+_idris_t583 : F32 = (_idris_t549 * 0.25)
+_idris_t584 : F32 = (_idris_t582 - 1.25)
+_idris_t585 : F32 = (_idris_t582 + 1.25)
+_idris_t586 : F32x2 = (_idris_t13 - _idris_t552)
+_idris_t587 : F32 = length(_idris_t586)
+_idris_t588 : F32 = smoothstep(_idris_t584, _idris_t585, _idris_t587)
+_idris_t589 : F32 = (1.0 - _idris_t588)
+_idris_t590 : F32 = (_idris_t583 - 1.25)
+_idris_t591 : F32 = (_idris_t583 + 1.25)
+_idris_t592 : F32x2 = (_idris_t13 - _idris_t552)
+_idris_t593 : F32 = length(_idris_t592)
+_idris_t594 : F32 = smoothstep(_idris_t590, _idris_t591, _idris_t593)
+_idris_t595 : F32 = (1.0 - _idris_t594)
+_idris_t596 : F32 = (_idris_t589 - _idris_t595)
+_idris_t597 : F32 = max(0.0, _idris_t596)
+_idris_t598 : F32 = (1.0 - _idris_t597)
+_idris_t599 : F32x3 = (_idris_t598 * _idris_t581)
+_idris_t600 : F32x3 = (_idris_t597 * _idris_t574)
+_idris_t601 : F32x3 = (_idris_t599 + _idris_t600)
+_idris_t602 : F32 = (_idris_t549 - 1.25)
+_idris_t603 : F32 = (_idris_t549 + 1.25)
+_idris_t604 : F32x2 = (_idris_t13 - _idris_t558)
+_idris_t605 : F32 = length(_idris_t604)
+_idris_t606 : F32 = smoothstep(_idris_t602, _idris_t603, _idris_t605)
+_idris_t607 : F32 = (1.0 - _idris_t606)
+_idris_t608 : F32x3 = if _idris_t564 {
+  _idris_t610 : F32x3 = vec3(0.94, 0.94, 0.94)
+  yield _idris_t610
+} else {
+  _idris_t609 : F32x3 = vec3(0.04, 0.04, 0.04)
+  yield _idris_t609
+}
+_idris_t611 : F32x3 = if _idris_t564 {
+  _idris_t613 : F32x3 = vec3(0.05, 0.05, 0.05)
+  yield _idris_t613
+} else {
+  _idris_t612 : F32x3 = vec3(0.96, 0.96, 0.96)
+  yield _idris_t612
+}
+_idris_t614 : F32 = (_idris_t607 * 0.86)
+_idris_t615 : F32 = (1.0 - _idris_t614)
+_idris_t616 : F32x3 = (_idris_t615 * _idris_t601)
+_idris_t617 : F32x3 = (_idris_t614 * _idris_t608)
+_idris_t618 : F32x3 = (_idris_t616 + _idris_t617)
+_idris_t619 : F32 = (-9.0)
+_idris_t620 : F32 = (-9.0)
+_idris_t621 : F32x2 = vec2(_idris_t619, _idris_t620)
+_idris_t622 : F32x2 = (_idris_t558 + _idris_t621)
+_idris_t623 : F32x2 = vec2(9.0, 9.0)
+_idris_t624 : F32x2 = (_idris_t558 + _idris_t623)
+_idris_t625 : F32x2 = (_idris_t624 - _idris_t622)
+_idris_t626 : F32 = dot(_idris_t625, _idris_t625)
+_idris_t627 : F32 = max(_idris_t626, 1e-6)
+_idris_t628 : F32x2 = (_idris_t13 - _idris_t622)
+_idris_t629 : F32 = dot(_idris_t628, _idris_t625)
+_idris_t630 : F32 = (_idris_t629 / _idris_t627)
+_idris_t631 : F32 = clamp(_idris_t630, 0.0, 1.0)
+_idris_t632 : F32x2 = (_idris_t631 * _idris_t625)
+_idris_t633 : F32x2 = (_idris_t622 + _idris_t632)
+_idris_t634 : F32x2 = (_idris_t13 - _idris_t633)
+_idris_t635 : F32 = length(_idris_t634)
+_idris_t636 : F32 = (2.2 - 1.0)
+_idris_t637 : F32 = (2.2 + 1.0)
+_idris_t638 : F32 = smoothstep(_idris_t636, _idris_t637, _idris_t635)
+_idris_t639 : F32 = (1.0 - _idris_t638)
+_idris_t640 : F32 = (-9.0)
+_idris_t641 : F32x2 = vec2(_idris_t640, 9.0)
+_idris_t642 : F32x2 = (_idris_t558 + _idris_t641)
+_idris_t643 : F32 = (-9.0)
+_idris_t644 : F32x2 = vec2(9.0, _idris_t643)
+_idris_t645 : F32x2 = (_idris_t558 + _idris_t644)
+_idris_t646 : F32x2 = (_idris_t645 - _idris_t642)
+_idris_t647 : F32 = dot(_idris_t646, _idris_t646)
+_idris_t648 : F32 = max(_idris_t647, 1e-6)
+_idris_t649 : F32x2 = (_idris_t13 - _idris_t642)
+_idris_t650 : F32 = dot(_idris_t649, _idris_t646)
+_idris_t651 : F32 = (_idris_t650 / _idris_t648)
+_idris_t652 : F32 = clamp(_idris_t651, 0.0, 1.0)
+_idris_t653 : F32x2 = (_idris_t652 * _idris_t646)
+_idris_t654 : F32x2 = (_idris_t642 + _idris_t653)
+_idris_t655 : F32x2 = (_idris_t13 - _idris_t654)
+_idris_t656 : F32 = length(_idris_t655)
+_idris_t657 : F32 = (2.2 - 1.0)
+_idris_t658 : F32 = (2.2 + 1.0)
+_idris_t659 : F32 = smoothstep(_idris_t657, _idris_t658, _idris_t656)
+_idris_t660 : F32 = (1.0 - _idris_t659)
+_idris_t661 : F32 = max(_idris_t639, _idris_t660)
+_idris_t662 : F32 = (1.0 - _idris_t661)
+_idris_t663 : F32x3 = (_idris_t662 * _idris_t618)
+_idris_t664 : F32x3 = (_idris_t661 * _idris_t611)
+_idris_t665 : F32x3 = (_idris_t663 + _idris_t664)
+_idris_t666 : F32 = _idris_t36.x
+_idris_t667 : F32 = _idris_t267.y
+_idris_t668 : F32 = (_idris_t666 + _idris_t667)
+_idris_t669 : F32 = _idris_t36.y
+_idris_t670 : F32 = _idris_t267.x
+_idris_t671 : F32 = (_idris_t669 + _idris_t670)
+_idris_t672 : F32 = abs(_idris_t668)
+_idris_t673 : Bool = (_idris_t672 <= 3.4028234663852886e38)
+_idris_t674 : Bool = if _idris_t673 {
+  yield true
+} else {
+  yield false
+}
+_idris_t675 : F32 = if _idris_t674 {
+  yield 1.0
+} else {
+  yield 0.0
+}
+_idris_t676 : F32 = abs(_idris_t671)
+_idris_t677 : Bool = (_idris_t676 <= 3.4028234663852886e38)
+_idris_t678 : Bool = if _idris_t677 {
+  yield true
+} else {
+  yield false
+}
+_idris_t679 : F32 = if _idris_t678 {
+  yield 1.0
+} else {
+  yield 0.0
+}
+_idris_t680 : F32 = (_idris_t675 * _idris_t679)
+_idris_t681 : F32 = _idris_t267.x
+_idris_t682 : F32 = abs(_idris_t681)
+_idris_t683 : Bool = (_idris_t682 <= 3.4028234663852886e38)
+_idris_t684 : Bool = if _idris_t683 {
+  yield true
+} else {
+  yield false
+}
+_idris_t685 : F32 = if _idris_t684 {
+  yield 1.0
+} else {
+  yield 0.0
+}
+_idris_t686 : F32 = (_idris_t680 * _idris_t685)
+_idris_t687 : F32 = _idris_t267.y
+_idris_t688 : F32 = abs(_idris_t687)
+_idris_t689 : Bool = (_idris_t688 <= 3.4028234663852886e38)
+_idris_t690 : Bool = if _idris_t689 {
+  yield true
+} else {
+  yield false
+}
+_idris_t691 : F32 = if _idris_t690 {
+  yield 1.0
+} else {
+  yield 0.0
+}
+_idris_t692 : F32 = (_idris_t686 * _idris_t691)
+_idris_t693 : F32 = _idris_t267.y
+_idris_t694 : F32 = _idris_t36.x
+_idris_t695 : F32 = abs(_idris_t694)
+_idris_t696 : Bool = (_idris_t695 > 0.0)
+_idris_t697 : Bool = if _idris_t696 {
+  yield true
+} else {
+  yield false
+}
+_idris_t698 : F32 = if _idris_t697 {
+  _idris_t699 : F32 = abs(_idris_t694)
+  _idris_t700 : F32 = abs(_idris_t693)
+  _idris_t701 : F32 = (_idris_t700 * 2.9802322387695313e-8)
+  _idris_t702 : Bool = (_idris_t699 < _idris_t701)
+  _idris_t703 : Bool = if _idris_t702 {
+    yield true
+  } else {
+    yield false
+  }
+  _idris_t704 : F32 = if _idris_t703 {
+    yield 0.0
+  } else {
+    _idris_t705 : Bool = (_idris_t668 == _idris_t693)
+    _idris_t706 : Bool = if _idris_t705 {
+      yield true
+    } else {
+      yield false
+    }
+    _idris_t707 : F32 = if _idris_t706 {
+      yield 0.0
+    } else {
+      yield 1.0
+    }
+    yield _idris_t707
+  }
+  yield _idris_t704
+} else {
+  yield 1.0
+}
+_idris_t708 : F32 = (_idris_t692 * _idris_t698)
+_idris_t709 : F32 = _idris_t267.x
+_idris_t710 : F32 = _idris_t36.y
+_idris_t711 : F32 = abs(_idris_t710)
+_idris_t712 : Bool = (_idris_t711 > 0.0)
+_idris_t713 : Bool = if _idris_t712 {
+  yield true
+} else {
+  yield false
+}
+_idris_t714 : F32 = if _idris_t713 {
+  _idris_t715 : F32 = abs(_idris_t710)
+  _idris_t716 : F32 = abs(_idris_t709)
+  _idris_t717 : F32 = (_idris_t716 * 2.9802322387695313e-8)
+  _idris_t718 : Bool = (_idris_t715 < _idris_t717)
+  _idris_t719 : Bool = if _idris_t718 {
+    yield true
+  } else {
+    yield false
+  }
+  _idris_t720 : F32 = if _idris_t719 {
+    yield 0.0
+  } else {
+    _idris_t721 : Bool = (_idris_t671 == _idris_t709)
+    _idris_t722 : Bool = if _idris_t721 {
+      yield true
+    } else {
+      yield false
+    }
+    _idris_t723 : F32 = if _idris_t722 {
+      yield 0.0
+    } else {
+      yield 1.0
+    }
+    yield _idris_t723
+  }
+  yield _idris_t720
+} else {
+  yield 1.0
+}
+_idris_t724 : F32 = (_idris_t708 * _idris_t714)
+_idris_t725 : F32 = _idris_t36.z
+_idris_t726 : F32x4 = vec4(_idris_t668, _idris_t671, _idris_t725, _idris_t724)
+_idris_t727 : F32 = _idris_t284.x
+_idris_t728 : F32 = _idris_t284.y
+_idris_t729 : F32 = _idris_t36.z
+_idris_t730 : F32 = _idris_t284.x
+_idris_t731 : F32 = abs(_idris_t730)
+_idris_t732 : Bool = (_idris_t731 <= 3.4028234663852886e38)
+_idris_t733 : Bool = if _idris_t732 {
+  yield true
+} else {
+  yield false
+}
+_idris_t734 : F32 = if _idris_t733 {
+  yield 1.0
+} else {
+  yield 0.0
+}
+_idris_t735 : F32 = _idris_t284.y
+_idris_t736 : F32 = abs(_idris_t735)
+_idris_t737 : Bool = (_idris_t736 <= 3.4028234663852886e38)
+_idris_t738 : Bool = if _idris_t737 {
+  yield true
+} else {
+  yield false
+}
+_idris_t739 : F32 = if _idris_t738 {
+  yield 1.0
+} else {
+  yield 0.0
+}
+_idris_t740 : F32 = (_idris_t734 * _idris_t739)
+_idris_t741 : F32 = _idris_t36.z
+_idris_t742 : F32 = abs(_idris_t741)
+_idris_t743 : Bool = (_idris_t742 <= 3.4028234663852886e38)
+_idris_t744 : Bool = if _idris_t743 {
+  yield true
+} else {
+  yield false
+}
+_idris_t745 : F32 = if _idris_t744 {
+  yield 1.0
+} else {
+  yield 0.0
+}
+_idris_t746 : F32 = (_idris_t740 * _idris_t745)
+_idris_t747 : F32x4 = vec4(_idris_t727, _idris_t728, _idris_t729, _idris_t746)
+_idris_t748 : F32x4 = if _idris_t30 {
+  yield _idris_t726
+} else {
+  _idris_t749 : F32x4 = if _idris_t32 {
+    yield _idris_t747
+  } else {
+    _idris_t750 : Bool = (_idris_t23 > 0.0)
+    _idris_t751 : Bool = if _idris_t750 {
+      yield true
+    } else {
+      yield false
+    }
+    _idris_t752 : F32x4 = if _idris_t751 {
+      _idris_t757 : F32 = _idris_t381.x
+      _idris_t758 : F32 = _idris_t381.y
+      _idris_t759 : F32 = _idris_t381.z
+      _idris_t760 : F32x4 = vec4(_idris_t757, _idris_t758, _idris_t759, 1.0)
+      yield _idris_t760
+    } else {
+      _idris_t753 : F32 = _idris_t665.x
+      _idris_t754 : F32 = _idris_t665.y
+      _idris_t755 : F32 = _idris_t665.z
+      _idris_t756 : F32x4 = vec4(_idris_t753, _idris_t754, _idris_t755, 1.0)
+      yield _idris_t756
+    }
+    yield _idris_t752
+  }
+  yield _idris_t749
+}
+return _idris_t748
+

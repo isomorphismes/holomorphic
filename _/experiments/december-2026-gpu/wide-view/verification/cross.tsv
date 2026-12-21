@@ -1,0 +1,5 @@
+C_touch	shader	exact_count	missed_exact	nearby_count	falsely_singular
+divide	november	3464	2678	6928	608
+divide	e585477e	3464	2170	6928	776
+multiply_reciprocal	november	3464	1080	6928	182
+multiply_reciprocal	e585477e	3464	0	6928	0

@@ -1,0 +1,11 @@
+vendor=Mesa renderer=llvmpipe (LLVM 19.1.7, 256 bits) version=OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+legacy=34+34 observations large_q=OUTPUT_READY overlay=PASS
+scene=1 paused=0 size=720x1600 time=4.00 localized_difference=0 max_lsb=0
+scene=2 paused=0 size=720x1600 time=4.50 localized_difference=0 max_lsb=0
+scene=1 paused=1 size=720x1600 time=4.00 localized_difference=0 max_lsb=0
+scene=2 paused=1 size=720x1600 time=4.50 localized_difference=0 max_lsb=0
+scene=1 paused=0 size=192x128 time=4.00 localized_difference=0 max_lsb=0
+scene=2 paused=0 size=192x128 time=4.50 localized_difference=0 max_lsb=0
+scene=1 paused=1 size=192x128 time=4.00 localized_difference=0 max_lsb=0
+scene=2 paused=1 size=192x128 time=4.50 localized_difference=0 max_lsb=0
+raw_observations=8612 max_phase_error=5.60398588e-06 max_log_error=1.61515786e-05 combined_failures=0

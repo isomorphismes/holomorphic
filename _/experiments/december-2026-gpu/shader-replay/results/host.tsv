@@ -1,0 +1,12 @@
+case	value	comparison
+projected_value_at_anchor_2^-24	(0.9999999999999982+0j)	1+0j
+projected_value_at_anchor_2^-25	(0.9999999999999996+0j)	1+0j
+projected_value_at_anchor_2^-26	(1+0j)	1+0j
+projected_value_at_anchor_2^-27	0j	1+0j
+projected_value_at_anchor_2^-28	0j	1+0j
+projected_value_at_anchor_2^-29	0j	1+0j
+monomial_1_score_tabulated_vs_doubled	0.4142431077894737	2.953429724631579
+monomial_2_score_tabulated_vs_doubled	0.28191506571442104	7.280182074522948
+monomial_3_score_tabulated_vs_doubled	0.222427258602375	20.045634129986023
+monomial_4_score_tabulated_vs_doubled	0.1881869610367546	59.20394922878322
+monomial_5_score_tabulated_vs_doubled	0.16463898485157713	183.43014205368556

@@ -1,0 +1,16 @@
+test_extreme_radii_need_no_raw_product_or_squared_radius (test_meromorphic_divisor_oracle.DeterministicDivisorOracleTests.test_extreme_radii_need_no_raw_product_or_squared_radius) ... ok
+test_moving_exact_pairs_remain_removable (test_meromorphic_divisor_oracle.DeterministicDivisorOracleTests.test_moving_exact_pairs_remain_removable) ... ok
+test_one_stationary_exact_pair_is_the_empty_divisor (test_meromorphic_divisor_oracle.DeterministicDivisorOracleTests.test_one_stationary_exact_pair_is_the_empty_divisor) ... ok
+test_q_last_fp32_can_erase_a_real_displaced_pair (test_meromorphic_divisor_oracle.DeterministicDivisorOracleTests.test_q_last_fp32_can_erase_a_real_displaced_pair) ... ok
+test_raw_twenty_four_factor_fp32_product_overflows (test_meromorphic_divisor_oracle.DeterministicDivisorOracleTests.test_raw_twenty_four_factor_fp32_product_overflows) ... ok
+test_removable_point_does_not_evaluate_undefined_phase (test_meromorphic_divisor_oracle.DeterministicDivisorOracleTests.test_removable_point_does_not_evaluate_undefined_phase) ... ok
+test_slightly_displaced_pair_matches_the_analytic_ratio (test_meromorphic_divisor_oracle.DeterministicDivisorOracleTests.test_slightly_displaced_pair_matches_the_analytic_ratio) ... ok
+test_twenty_four_displaced_pairs_match_direct_ratio_product (test_meromorphic_divisor_oracle.DeterministicDivisorOracleTests.test_twenty_four_displaced_pairs_match_direct_ratio_product) ... ok
+test_twenty_four_exact_pairs_are_the_empty_divisor (test_meromorphic_divisor_oracle.DeterministicDivisorOracleTests.test_twenty_four_exact_pairs_are_the_empty_divisor) ... ok
+test_unequal_multiplicity_preserves_the_residual_order (test_meromorphic_divisor_oracle.DeterministicDivisorOracleTests.test_unequal_multiplicity_preserves_the_residual_order) ... ok
+test_wegert_period_reduction_preserves_renderer_coordinates (test_meromorphic_divisor_oracle.DeterministicDivisorOracleTests.test_wegert_period_reduction_preserves_renderer_coordinates) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.001s
+
+OK

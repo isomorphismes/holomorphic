@@ -1,0 +1,7 @@
+ff50144b68a7f20a58b620433958d3bbadecad7a  Isolate the quadratic for a reversible one-coefficient scrub and test both axes
+1a761c86f4e33551eb51d6469658e39e5e24d1b6  Replay Android controls and compare both analytic fields against power sums and hand-written GLES
+5bf6d0934147ad398f57220b088b59b3ad4e7d4f  Explore fixed-divisor and paired polynomial motion in the checked Android fragment
+b8cd09c2ef9024783deac2e8a3c3ae4b2f7bd59d  Make a touch at a pixel center and the displayed field agree at exact zeros and poles
+c97dc6d5f7de858e173fc14cd5ebdf1f2b1b4bbb  Share the bounded slope between phase and log radius and interpolate the first octant
+dfec862cc3c8abeeade3d6f726263d08c762187c  Preserve small divisor corrections across diagonals and reject erased raw results
+ab93488fd977c937d709c0be0e79122f221809ca  Let pinch reveal the fixed world-space orbits and exercise the same zoom in GPU qualification

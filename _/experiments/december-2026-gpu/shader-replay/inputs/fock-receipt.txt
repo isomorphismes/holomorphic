@@ -1,0 +1,9 @@
+producer=registered-idris2-glsles
+backend_commit=2a9365096dc296824637a56cbf99a1cb3566f184
+app_commit=71a0a4784e0320091cb492c25dcbfeee14f7c3b2
+GL_VENDOR=Mesa
+GL_RENDERER=llvmpipe (LLVM 20.1.2, 256 bits)
+case_0: PASS anchor=(0.222222,0.444444) scale=1 amplitude=(0.45,-0.15)
+case_1: PASS anchor=(-0.444444,0.222222) scale=1.2 amplitude=(-0.3,0.22)
+case_2: PASS anchor=(0.444444,-0.222222) scale=0.9 amplitude=(0.32,0.38)
+fock_framebuffer: PASS compared=972 max_rgb8_error=0 tolerance=2 vendor=Mesa

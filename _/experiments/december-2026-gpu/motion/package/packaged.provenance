@@ -1,0 +1,6 @@
+compiler=idris2-glsles
+backend_repo=fuego-ironworks/idris-shader-backend
+backend_commit=8ecb501375110cb326e7fecb109f794185382112
+application_repo=isomorphismes/holomorphic
+application_commit=ff50144b68a7f20a58b620433958d3bbadecad7a
+fragment_sha256=b5e1eb39b786434b5dd3972af142a9c21eba30ed5854c5fd96cf3701851ef80f

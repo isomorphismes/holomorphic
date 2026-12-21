@@ -1,0 +1,18 @@
+schema	holomorphic-qualification-apk-identity-v1
+application_repo	isomorphismes/holomorphic
+application_commit	ff50144b68a7f20a58b620433958d3bbadecad7a
+backend_repo	fuego-ironworks/idris-shader-backend
+backend_commit	8ecb501375110cb326e7fecb109f794185382112
+compiler	idris2-glsles
+fragment_sha256	b5e1eb39b786434b5dd3972af142a9c21eba30ed5854c5fd96cf3701851ef80f
+apk_sha256	62afcafc97295c3d94cd0785ce4be8a7292a0b7d6654ca855393017753fe9d01
+apk_bytes	177217
+package_id	org.isomorphisms.analyticcontinuation.lasso.dev
+version_code	4
+version_name	0.2.2-dev
+signer_sha256	27eee69b1cbeebc30eab35fe7eb5459c542784b4ccc68453a372cb6802ccf7cf
+abi_list	arm64-v8a
+packed_native_strip	PASS
+physical_gpu	NOT_RUN
+sustained_performance	NOT_RUN
+native_payload	arm64-v8a	lib/arm64-v8a/libanalytic_continuation.so	82664	e852bebf6a4838cabba494cad3e08ddaecdf1cb86017c2c2a24ef1b368af066b	stripped	NOT_RECORDED

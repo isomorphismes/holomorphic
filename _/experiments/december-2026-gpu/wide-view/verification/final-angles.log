@@ -1,0 +1,5 @@
+Mesa
+llvmpipe (LLVM 19.1.7, 256 bits)
+OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+original 2264 max phase, max log, angular-step error 3.3895181239529393e-06 2.56697742884171e-06 6.560020084478424e-06
+fixed 2264 max phase, max log, angular-step error 2.2855210879413335e-07 2.56697742884171e-06 2.674969223903645e-07

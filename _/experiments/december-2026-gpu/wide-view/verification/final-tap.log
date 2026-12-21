@@ -1,0 +1,10 @@
+Mesa
+llvmpipe (LLVM 19.1.7, 256 bits)
+OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+['cbe3d0ff863f9a378addc998adfc3b60d25e921e296a70fd9554c6d174f80b81', 'e585477e5f1e8818e65c13024e269040eee8e24d00a32f88e1850e65f494a1a9']
+before native overlay return code 1
+after native overlay return code 0
+$WORK/gles/final-tap before max ordinary phase log byte 1.3478878662542826e-05 3.942408047663548e-05 0 passes 34
+$WORK/gles/final-tap after max ordinary phase log byte 4.862385827753002e-06 3.942408047663548e-05 0 passes 34
+before 600 80 [0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 10, 10, 10, 10, 10, 0, 0, 0, 0, 0, 0, 0, 0]
+after 600 0 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]

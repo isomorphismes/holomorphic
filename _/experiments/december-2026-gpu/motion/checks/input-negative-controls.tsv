@@ -1,0 +1,6 @@
+mutation	compiled	host_invocation	total_checks	failed_checks	first_failed_observation
+advance orbit time by dt on each analytic tick	yes	yes	48	1	all 24 orbit inputs stay at their time-zero positions over 1,800 ticks
+advance analytic time by 1 second on every successful pinch update	yes	yes	48	14	pinch preserves model and time
+evaluate all series coefficients at time zero	yes	yes	48	14	quadratic scrub at 3, 3i and 1.5 + 1.5i
+flip the sign of the real part of every nonconstant denominator coefficient	yes	yes	48	6	live coefficients change the field smoothly and survive a pinch
+flip narrow-screen second-row hit offset	yes	yes	48	3	320x480 second row selects pause, quotient, degree
