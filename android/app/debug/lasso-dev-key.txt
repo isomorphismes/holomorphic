@@ -1,3 +1,0 @@
-alias=lasso-dev
-password=lasso-dev
-sha256=27:EE:E6:9B:1C:BE:EB:C3:0E:AB:35:FE:7E:B5:45:9C:54:27:84:B4:CC:C6:84:53:A3:72:CB:68:02:CC:F7:CF
