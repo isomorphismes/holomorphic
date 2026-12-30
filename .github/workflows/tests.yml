@@ -14,6 +14,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - name: Qualify the native ICK compiler
         id: ick
         uses: isomorphisms/ai-ci/ick-host@ba3ff90023b09e525313793554edecf2141ff95b
@@ -22,7 +23,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: isomorphismes/wegert
-          ref: main
+          # Follow the upstream default so this remains a live drift check.
           path: .wegert-upstream
           persist-credentials: false
       - name: Reject cross-repository coloring drift
@@ -37,6 +38,18 @@ jobs:
       - name: Smoke-test three holomorphic direction workers
         run: |
           make -f _/ick/Makefile test ICK="${{ steps.ick.outputs.compiler }}"
+      - name: Kill polynomial mutants that pass the historical worker smoke
+        env:
+          ICK: ${{ steps.ick.outputs.compiler }}
+          HOLOMORPHIC_SEMANTIC_RECEIPT_DIR: ${{ runner.temp }}/holomorphic-semantic-t1
+        run: sh tests/semantic_mutations.sh
+      - name: Preserve numerical mutant/positive-control receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: holomorphic-semantic-t1-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/holomorphic-semantic-t1/
+          if-no-files-found: error
       - name: Reject migrated Lacunary machinery in the live app
         run: |
           test ! -e android/app/src/main/cpp/analytic_continuation.c
