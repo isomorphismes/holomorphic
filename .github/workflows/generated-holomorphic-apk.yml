@@ -6,23 +6,35 @@ on:
       - 'gpu/**'
       - 'android/**'
       - '_/shader/**'
+      - '_/oracle/**'
+      - '_/tests/**'
+      - '_/ci/**'
+      - 'tests/**'
       - '.github/workflows/generated-holomorphic-apk.yml'
       - '.github/workflows/ick-compilers.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: checked-holomorphic-${{ github.ref }}
+  group: checked-holomorphic-${{ github.ref }}-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
 
 jobs:
   compilers:
+    needs: generated-fragment
     uses: ./.github/workflows/ick-compilers.yml
 
+  generated-fragment:
+    uses: isomorphisms/flexible-pipes/.github/workflows/holomorphic-gpu-repair-01.yml@2a8b9befe29463b3fc5d00ef9e11145bbaed05d5
+    with:
+      control-head: 2a8b9befe29463b3fc5d00ef9e11145bbaed05d5
+      application-head: ${{ github.event.pull_request.head.sha || github.sha }}
+
   generated-apk:
-    needs: compilers
+    needs: [compilers, generated-fragment]
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -32,73 +44,24 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
-      - name: Check out checked Idris shader compiler
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Download the actual FP Kitchen Ike generated fragment
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          repository: fuego-ironworks/idris-shader-backend
-          ref: f32f27a37a176a7b2c580aa703c5d33df9511728
-          path: _/shader/backend
-          persist-credentials: false
+          name: checked-idris-holomorphic-fragment
+          path: _/shader/generated
 
-      - name: Install Idris compiler and shader validation prerequisites
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes chezscheme glslang-tools libgmp-dev
-
-      - name: Cache Idris2 with matching compiler API
-        id: idris-cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
-        with:
-          path: ~/.idris2
-          key: holomorphic-idris2-0.8.0-chezscheme-api-v1
-
-      - name: Bootstrap checked Idris2 compiler and API
-        if: steps.idris-cache.outputs.cache-hit != 'true'
-        run: |
-          set -euo pipefail
-          git clone --depth 1 --branch v0.8.0 https://github.com/idris-lang/Idris2.git /tmp/Idris2
-          make -C /tmp/Idris2 bootstrap SCHEME=chezscheme
-          make -C /tmp/Idris2 install
-          export PATH="$HOME/.idris2/bin:$PATH"
-          make -C /tmp/Idris2 clean
-          make -C /tmp/Idris2 all
-          make -C /tmp/Idris2 install
-          make -C /tmp/Idris2 install-api
-
-      - name: Make compiler available
-        run: echo "$HOME/.idris2/bin" >> "$GITHUB_PATH"
-
-      - name: Generate the actual Android fragment
-        run: |
-          set -euo pipefail
-          backend="_/shader/backend"
-          mkdir -p "$backend/src/Example" "_/shader/generated"
-          cp gpu/Example/HolomorphicLive.idr "$backend/src/Example/HolomorphicLive.idr"
-          idris2 --version
-          make -C "$backend" backend
-          "$backend/build/exec/idris2-glsles" --cg glsles \
-            --source-dir "$backend/src" --output-dir "_/shader/generated" \
-            "$backend/src/Example/HolomorphicLive.idr" -o continuation
-          test -s "_/shader/generated/continuation.frag"
-          glslangValidator -S frag "_/shader/generated/continuation.frag"
-          grep -Fq 'uniform vec2 u_holomorphic_coefficients[5];' "_/shader/generated/continuation.frag"
-          grep -Fq 'uniform float u_remote_pole_time;' "_/shader/generated/continuation.frag"
-          grep -Fq 'uniform vec2 u_zero_positions[64];' "_/shader/generated/continuation.frag"
-          grep -Fq 'uniform vec2 u_pole_positions[64];' "_/shader/generated/continuation.frag"
-          printf 'compiler=idris2-glsles\nbackend_repo=fuego-ironworks/idris-shader-backend\nbackend_commit=f32f27a37a176a7b2c580aa703c5d33df9511728\napplication_repo=isomorphismes/holomorphic\napplication_commit=%s\nfragment_sha256=%s\n' \
-            "${{ github.event.pull_request.head.sha || github.sha }}" \
-            "$(sha256sum _/shader/generated/continuation.frag | cut -d ' ' -f 1)" \
-            > "_/shader/generated/continuation.provenance"
+      - name: Acquire verified Grease for the packaging checks
+        uses: ./_/ci/grease
 
       - name: Qualify native ICK compiler
         id: ick
-        uses: isomorphisms/ai-ci/ick-host@ba3ff90023b09e525313793554edecf2141ff95b
+        uses: isomorphisms/ai-ci/ick-host@903b2cb27ea572c9c6cb2ffa9f39e0fbf06ec9f8
 
       - name: Check out pinned ICK stage interface
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: isomorphisms/ai-ci
-          ref: 903b2cb27ea572c9c6cb2ffa9f39e0fbf06ec9f8
+          ref: 66eba2c0e02276386ed9d736614348fd3416d48a
           path: _/ai-ci-ick
           persist-credentials: false
 
@@ -131,6 +94,60 @@ jobs:
       - name: Install Android NDK and platform
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;3.22.1"
 
+      - name: Prove default and negative shader-selection gates
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          capture="$RUNNER_TEMP/holomorphic-shader-mode-negative.log"
+          if env -u HOLOMORPHIC_SHADER_MODE -u HOLOMORPHIC_GENERATED_FRAGMENT \
+              ./gradlew --no-daemon :app:tasks > "$capture" 2>&1; then
+            echo "Missing generated input was accepted by default" >&2
+            exit 1
+          fi
+          grep -Fq "Default checked-idris mode requires HOLOMORPHIC_GENERATED_FRAGMENT" "$capture"
+
+          if env HOLOMORPHIC_SHADER_MODE=unrecognized HOLOMORPHIC_GENERATED_FRAGMENT=anything \
+              ./gradlew --no-daemon :app:tasks > "$capture" 2>&1; then
+            echo "Unknown shader mode was accepted" >&2
+            exit 1
+          fi
+          grep -Fq "Unsupported HOLOMORPHIC_SHADER_MODE" "$capture"
+
+          if env HOLOMORPHIC_SHADER_MODE=legacy-reference HOLOMORPHIC_GENERATED_FRAGMENT=anything \
+              ./gradlew --no-daemon :app:tasks > "$capture" 2>&1; then
+            echo "Conflicting legacy/generated selection was accepted" >&2
+            exit 1
+          fi
+          grep -Fq "Legacy reference mode must not consume checked fragment material" "$capture"
+
+          env -u HOLOMORPHIC_GENERATED_FRAGMENT HOLOMORPHIC_SHADER_MODE=legacy-reference \
+              ./gradlew --no-daemon :app:assembleContinuationShader
+          grep -Fq 'HOLOMORPHIC_REQUIRE_GENERATED_SHADER 0' \
+              ../_/build/shader-binding/holomorphic_shader_binding.h
+          test ! -e app/build/generated/wegert-assets/continuation.provenance
+          grep -Fq '/*__WEGERT_COLOR_CORE__*/' app/src/main/assets/continuation.frag.in
+          echo "SHADER_SELECTION_NEGATIVE_GATES_PASS: reference explicitly selected, default fail-closed"
+
+      - name: Reject source/receipt digest mutation before APK build
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/holomorphic-corrupted-shader"
+          mkdir -p "$scratch"
+          cp ../_/shader/generated/continuation.frag "$scratch/continuation.frag"
+          sed 's/^fragment_sha256=.*/fragment_sha256=0000000000000000000000000000000000000000000000000000000000000000/' \
+              ../_/shader/generated/continuation.provenance > "$scratch/continuation.provenance"
+          capture="$RUNNER_TEMP/holomorphic-corrupted-shader.log"
+          if HOLOMORPHIC_GENERATED_FRAGMENT="$scratch/continuation.frag" \
+              ./gradlew --no-daemon :app:assembleContinuationShader > "$capture" 2>&1; then
+            echo "Corrupted generated provenance was accepted" >&2
+            exit 1
+          fi
+          grep -Fq "Compiled fragment bytes differ from the generation receipt" "$capture"
+          echo "SHADER_PROVENANCE_MUTATION_REJECTED"
+
       - name: Build signed APK selecting generated shader only
         working-directory: android
         env:
@@ -150,16 +167,31 @@ jobs:
           ! grep -Fq '/*__WEGERT_COLOR_CORE__*/' "_/shader/packaged.frag"
 
       - name: Check native producer/toolchain contract
-        uses: isomorphisms/ai-ci@903b2cb27ea572c9c6cb2ffa9f39e0fbf06ec9f8
-        with:
-          suite: _/ci/build-toolchain-suite.tsv
-          root: .
+        env:
+          HOLOMORPHIC_ICK_HOST: ${{ steps.ick.outputs.compiler }}
+          ASAN_OPTIONS: detect_leaks=0
+        run: grease/bin/grease _/shader/check-native-toolchain.grease "$GITHUB_WORKSPACE" "$HOLOMORPHIC_ICK_HOST" "$GITHUB_WORKSPACE/_/ai-ci-ick"
 
       - name: Verify stable APK signer
         uses: isomorphisms/ai-ci/android-signing@b3af13b3ab2bac9dd7c72bf9dd855ed5a17609b5
         with:
           apk: android/app/build/outputs/apk/debug/app-debug.apk
           lane: test
+
+      - name: Check qualification publication rejection gates
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: grease/bin/grease _/shader/test-qualification-publication.grease "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/grease/bin/grease"
+
+      - name: Inspect the unchanged signed qualification APK
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: grease/bin/grease _/shader/prepare-qualification-apk.grease "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk" "${{ github.event.pull_request.head.sha || github.sha }}" 8ecb501375110cb326e7fecb109f794185382112 "$GITHUB_WORKSPACE/_/build/qualification-apk"
+
+      - name: Reject portable APK as a C67-only delivery
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: grease/bin/grease _/shader/test-apk-target-refusal.grease "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk" "${{ github.event.pull_request.head.sha || github.sha }}" 8ecb501375110cb326e7fecb109f794185382112 "$GITHUB_WORKSPACE/_/build/qualification-abi-refusal" "$GITHUB_WORKSPACE/grease/bin/grease" qualification
 
       - name: Upload APK and compiler provenance
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -170,18 +202,110 @@ jobs:
             _/shader/generated/continuation.frag
             _/shader/generated/continuation.provenance
             _/shader/generated/artifact-digests.sha256
+            _/build/qualification-apk/producer-identity.tsv
+            _/build/qualification-apk/manifest-badging.txt
+            _/build/qualification-apk/signature-verification.txt
+            _/build/qualification-apk/native-entries.txt
+            _/build/qualification-apk/native/**/*.sections
+            _/build/qualification-apk/native/**/*.header
+          if-no-files-found: error
+
+      # The portable APK above remains the actual x86_64 emulator input. Build
+      # the physical C67 payload separately from the same generated bytes and
+      # qualified ICK stages; no phone-side compiler or alternate shader.
+      - name: Clean portable Android packaging intermediates
+        working-directory: android
+        env:
+          HOLOMORPHIC_GENERATED_FRAGMENT: ${{ github.workspace }}/_/shader/generated/continuation.frag
+          HOLOMORPHIC_ANDROID_TARGET: c67
+        run: ./gradlew --no-daemon :app:clean
+
+      - name: Build C67-only signed ARM64 APK
+        working-directory: android
+        env:
+          HOLOMORPHIC_GENERATED_FRAGMENT: ${{ github.workspace }}/_/shader/generated/continuation.frag
+          HOLOMORPHIC_ANDROID_TARGET: c67
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Verify C67 stable APK signer
+        uses: isomorphisms/ai-ci/android-signing@b3af13b3ab2bac9dd7c72bf9dd855ed5a17609b5
+        with:
+          apk: android/app/build/outputs/apk/debug/app-debug.apk
+          lane: test
+
+      - name: Verify exact single-ABI C67 package and source identity
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: grease/bin/grease _/shader/prepare-qualification-apk.grease "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk" "${{ github.event.pull_request.head.sha || github.sha }}" 8ecb501375110cb326e7fecb109f794185382112 "$GITHUB_WORKSPACE/_/build/c67-qualification-apk" c67
+
+      - name: Reject C67-only APK as portable emulator delivery
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: grease/bin/grease _/shader/test-apk-target-refusal.grease "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk" "${{ github.event.pull_request.head.sha || github.sha }}" 8ecb501375110cb326e7fecb109f794185382112 "$GITHUB_WORKSPACE/_/build/c67-abi-refusal" "$GITHUB_WORKSPACE/grease/bin/grease" c67
+
+      - name: Upload the unchanged C67-only APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: checked-idris-holomorphic-c67-arm64-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload C67 package identity separately
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: checked-idris-holomorphic-c67-identity
+          path: |
+            _/build/c67-qualification-apk/producer-identity.tsv
+            _/build/c67-qualification-apk/manifest-badging.txt
+            _/build/c67-qualification-apk/signature-verification.txt
+            _/build/c67-qualification-apk/native-entries.txt
+            _/build/c67-qualification-apk/actual-abis.txt
+            _/build/c67-qualification-apk/native/**/*.sections
+            _/build/c67-qualification-apk/native/**/*.header
+            _/build/qualification-abi-refusal/**
+            _/build/c67-abi-refusal/**
           if-no-files-found: error
 
   emulate:
     needs: generated-apk
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    env:
+      HOLOMORPHIC_GREASE: ${{ github.workspace }}/grease/bin/grease
     steps:
+      - name: Check out the exact maintained emulator procedure
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      # The emulator action fixes its outer script to /usr/bin/sh. Acquire the
+      # pinned Grease artifact at this narrow bootstrap boundary; the action
+      # delegates all actual launch/selection checks to maintained Grease code.
+      - name: Acquire and verify native Grease for emulator execution
+        uses: ./_/ci/grease
+
       - name: Download exact generated APK
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: checked-idris-holomorphic-apk
           path: artifacts
+
+      - name: Check out independent predeclared GPU acceptance
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: isomorphisms/ai-ci
+          ref: 336214f6ac0e9f4acfb332fa8d60130ca8f5b885
+          path: _/holo-aici
+          persist-credentials: false
+
+      - name: Check out exact Ithon interpreter
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: dilapidated-shed/ithon
+          ref: d6e83969f82512e920fb17b44326cb54f31d015c
+          path: _/ithon
+          persist-credentials: false
 
       - name: Prepare Android emulator
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
@@ -210,26 +334,12 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save -no-metrics
           script: |
-            set -euo pipefail
-            apk="artifacts/android/app/build/outputs/apk/debug/app-debug.apk"
-            test -s "$apk"
-            adb install -r "$apk"
-            adb install -r "$apk"
-            adb logcat -c
-            adb shell am start -S -W -n org.isomorphisms.analyticcontinuation.lasso.dev/org.isomorphisms.analyticcontinuation.ExplorerActivity
-            timeout 35 bash -c 'until adb logcat -d | grep -Fq "holomorphic field GLSL backend selected: compiler=idris2-glsles"; do sleep 1; done'
-            sleep 3
-            adb logcat -d > generated-holomorphic-emulator.log
-            grep -Fq 'holomorphic field renderer ready:' generated-holomorphic-emulator.log
-            grep -Fq 'holomorphic field GLSL backend selected: compiler=idris2-glsles' generated-holomorphic-emulator.log
-            grep -Fq 'holomorphic field ready:' generated-holomorphic-emulator.log
-            ! grep -Eiq 'shader compilation failed|program link failed|shader uniforms unavailable|FATAL EXCEPTION' generated-holomorphic-emulator.log
-            adb shell pidof -s org.isomorphisms.analyticcontinuation.lasso.dev | tr -d '\r' | grep -Eq '^[0-9]+$'
-            adb exec-out screencap -p > generated-holomorphic-frame-a.png
-            sleep 2
-            adb exec-out screencap -p > generated-holomorphic-frame-b.png
-            test -s generated-holomorphic-frame-a.png
-            test -s generated-holomorphic-frame-b.png
+            env ASAN_OPTIONS=detect_leaks=0 "$HOLOMORPHIC_GREASE" "$GITHUB_WORKSPACE/_/shader/exercise-generated-emulator.grease" "$GITHUB_WORKSPACE/artifacts/android/app/build/outputs/apk/debug/app-debug.apk" "$GITHUB_WORKSPACE/artifacts/_/shader/generated/continuation.frag" "$GITHUB_WORKSPACE"
+
+      - name: Independently compare raw numerical and same-program colour output
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: grease/bin/grease _/shader/audit-generated-emulator.grease "$GITHUB_WORKSPACE"
 
       - name: Upload actual app runtime evidence
         if: always()
@@ -238,6 +348,80 @@ jobs:
           name: checked-idris-holomorphic-emulator
           path: |
             generated-holomorphic-emulator.log
+            generated-holomorphic-independent-acceptance.log
             generated-holomorphic-frame-a.png
             generated-holomorphic-frame-b.png
+            generated-holomorphic-interactive.log
+            generated-holomorphic-interactive.png
+            generated-holomorphic-logcat-stream.txt
           if-no-files-found: warn
+
+  qualification-publication:
+    needs: [generated-apk, emulate]
+    if: >-
+      needs.emulate.result == 'success' && github.repository == 'isomorphismes/holomorphic' &&
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    env:
+      ASAN_OPTIONS: detect_leaks=0
+    steps:
+      - name: Check out the exact accepted application source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Acquire the verified Grease engine
+        uses: ./_/ci/grease
+
+      - name: Download the exact signed APK and producer identity
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: checked-idris-holomorphic-apk
+          path: artifacts/apk
+
+      - name: Download the actual independently accepted emulator evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: checked-idris-holomorphic-emulator
+          path: artifacts/emulator
+
+      - name: Publish the unchanged qualification APK after independent acceptance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOLOMORPHIC_EMULATOR_ACCEPTED: ${{ needs.emulate.result }}
+        run: grease/bin/grease _/shader/publish-qualification-apk.grease "$GITHUB_WORKSPACE/artifacts/apk" "$GITHUB_WORKSPACE/artifacts/emulator" "${{ github.event.pull_request.head.sha || github.sha }}" 8ecb501375110cb326e7fecb109f794185382112 "$GITHUB_WORKSPACE/_/build/qualification-publication"
+
+      - name: Check out the unchanged pinned Cat Food installer
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: isomorphisms/catfood
+          ref: b387f90d3973aae39ba19d370a830da627299ab1
+          path: _/catfood-qualification
+          persist-credentials: false
+
+      - name: Acquire the exact public APK through isolated deferred Cat Food file mode
+        run: grease/bin/grease _/shader/acquire-qualification-apk.grease "$GITHUB_WORKSPACE/_/catfood-qualification" "$GITHUB_WORKSPACE/_/build/qualification-publication" "$GITHUB_WORKSPACE/artifacts/apk" "$GITHUB_WORKSPACE/_/build/qualification-catfood-acquisition"
+
+      - name: Preserve qualification publication identity
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: checked-idris-holomorphic-publication
+          path: |
+            _/build/qualification-publication/*.tsv
+            _/build/qualification-publication/release-created-id.txt
+            _/build/qualification-publication/release-create.stderr
+            _/build/qualification-publication/release-metadata-*.stderr
+            _/build/qualification-publication/assets/*.tsv
+            _/build/qualification-publication/gh-version.txt
+            _/build/qualification-catfood-acquisition/acquisition.tsv
+            _/build/qualification-catfood-acquisition/catfood-receipt.tsv
+            _/build/qualification-catfood-acquisition/published-qualification.tsv
+            _/build/qualification-catfood-acquisition/manifest/**
+            _/build/qualification-catfood-acquisition/*.log
+          if-no-files-found: error
