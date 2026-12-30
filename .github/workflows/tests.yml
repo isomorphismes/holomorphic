@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: isomorphismes/wegert
-          ref: main
+          # Follow the upstream default so this remains a live drift check.
           path: .wegert-upstream
           persist-credentials: false
       - name: Reject cross-repository coloring drift
