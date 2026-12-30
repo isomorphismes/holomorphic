@@ -6,6 +6,7 @@ on:
       - 'gpu/Example/FockValueProbe.idr'
       - 'docs/fock-generated-probe.md'
       - '_/shader/fock_framebuffer.c'
+      - '_/shader/fock_phase_control.py'
       - '.github/workflows/fock-kernel-probe.yml'
   workflow_dispatch:
 
@@ -100,6 +101,9 @@ jobs:
             | tee _/shader/fock-output/framebuffer-receipt.txt
           grep -Fq 'fock_framebuffer: PASS' _/shader/fock-output/framebuffer-receipt.txt
 
+      - name: Require a compiled negative control to fail at the predicted pixel
+        run: python3 _/shader/fock_phase_control.py
+
       - name: Upload generated fragment and qualification receipt
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -109,4 +113,6 @@ jobs:
             _/shader/fock-output/fock-value.frag.sha256
             _/shader/fock-output/receipt.txt
             _/shader/fock-output/framebuffer-receipt.txt
+            _/shader/fock-output/fock-reversed.frag
+            _/shader/fock-output/reversed-phase.txt
           if-no-files-found: error

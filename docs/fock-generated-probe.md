@@ -59,3 +59,14 @@ Holomorphic #54 or #55 based solely on those checks.
 
 Tracking: [Flexible Pipes #66](https://github.com/isomorphisms/flexible-pipes/issues/66)
 and shader backend [#70](https://github.com/fuego-ironworks/idris-shader-backend/pull/70).
+
+## Reversed phase control
+
+After the clean 9 × 9 Mesa readback, the same backend compiles a second
+copy of the checked source with the sine term negated. The first lower-left
+pixel has z = (−8 − 8i)/9. With anchor (2 + 4i)/9 and amplitude
+0.45 − 0.15i, its red channel should change from 84 to 77. The test
+requires this numerical disagreement within two levels and the expected
+diagnostic exit. Shader compilation or context failure earns no credit.
+This check covers the standalone Fock probe. The Android app uses a
+different polynomial and needs its own acceptance run.
