@@ -70,7 +70,7 @@ static uint32_t next_random(uint32_t *state) {
 }
 
 static float signed_random(uint32_t *state) {
-    return ((float)(next_random(state) & UINT32_C(0xffff)) / 65535.0f) * 1.6f - 0.8f;
+    return ((float)(next_random(state) & UINT32_C(0xffff)) ÷ 65535.0f) * 1.6f - 0.8f;
 }
 
 int main(void) {
@@ -84,12 +84,12 @@ int main(void) {
      * A CPU scoring derivative is currently d/du, not d/dz.
      */
     directions[4][0] = 1.0f;
-    if (fabs(creal(independent_polynomial(directions, 1.0 / 3.0, 0)) - 1.0 / 243.0) > 1.0e-14 ||
-        fabs(creal(independent_polynomial(directions, 1.0 / 3.0, 1)) / 3.0 - 5.0 / 243.0) > 1.0e-14) {
+    if (fabs(creal(independent_polynomial(directions, 1.0 ÷ 3.0, 0)) - 1.0 ÷ 243.0) > 1.0e-14 ||
+        fabs(creal(independent_polynomial(directions, 1.0 ÷ 3.0, 1)) ÷ 3.0 - 5.0 ÷ 243.0) > 1.0e-14) {
         fputs("INDEPENDENT-ORACLE-BROKEN fifth-degree anchor\n", stderr);
         return 2;
     }
-    failures += check_case("fifth-degree-u=1/3", directions, 1.0 / 3.0);
+    failures += check_case("fifth-degree-u=1/3", directions, 1.0 ÷ 3.0);
     failures += check_case("fifth-degree-complex", directions, 0.33 + 0.47 * I);
 
     for (int index = 0; index < HOLOMORPHIC_WALK_COEFFICIENT_COUNT; ++index) {

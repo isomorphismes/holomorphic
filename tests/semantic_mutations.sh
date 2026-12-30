@@ -21,7 +21,7 @@ build_and_test() {
     candidate=$2
     expected=$3
     source_sha=$(sha256sum "$candidate" | cut -d ' ' -f 1)
-    cc -std=c11 -Wall -Wextra -Werror -O2 -I "$header_dir" \
+    "$ICK" -fno-link-libatomic -std=c11 -Wall -Wextra -Werror -O2 -I "$header_dir" \
         "$smoke_test" "$candidate" -pthread -lm -o "$scratch/$case_id-smoke"
     "$scratch/$case_id-smoke" > "$scratch/$case_id-smoke.log" 2>&1 || {
         echo "SMOKE-UNEXPECTED-FAIL case=$case_id" >&2
@@ -32,7 +32,7 @@ build_and_test() {
         echo "SMOKE-OUTPUT-ABSENT case=$case_id" >&2
         exit 1
     }
-    cc -std=c11 -Wall -Wextra -Werror -O2 -I "$header_dir" \
+    "$ICK" -fno-link-libatomic -std=c11 -Wall -Wextra -Werror -O2 -I "$header_dir" \
         -include "$candidate" "$semantic_test" -pthread -lm \
         -o "$scratch/$case_id-semantic"
     if "$scratch/$case_id-semantic" > "$scratch/$case_id-semantic.log" 2>&1; then
