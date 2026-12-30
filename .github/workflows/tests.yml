@@ -46,8 +46,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: holomorphic-semantic-t1-${{ github.event.pull_request.head.sha || github.sha }}
-          path: ${{ runner.temp }}/holomorphic-semantic-t1/holomorphic-semantic-mutants.tsv
-          if-no-files-found: warn
+          path: ${{ runner.temp }}/holomorphic-semantic-t1/
+          if-no-files-found: error
       - name: Reject migrated Lacunary machinery in the live app
         run: |
           test ! -e android/app/src/main/cpp/analytic_continuation.c

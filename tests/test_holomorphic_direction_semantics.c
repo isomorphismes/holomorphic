@@ -109,8 +109,11 @@ int main(void) {
         }
         char label[64];
         snprintf(label, sizeof(label), "seed-%08x-case-%03d", CASES_SEED, attempt);
-        failures += check_case(label, directions,
-                               (double)signed_random(&random_state) + I * (double)signed_random(&random_state));
+        /* Bind the two draws to coordinates before evaluating the sum.
+         * A seed alone does not specify operand evaluation order in C. */
+        const double real = signed_random(&random_state);
+        const double imaginary = signed_random(&random_state);
+        failures += check_case(label, directions, real + I * imaginary);
     }
     if (failures) {
         fprintf(stderr, "SEMANTIC-FAILURES count=%d seed=%08x\n", failures, CASES_SEED);

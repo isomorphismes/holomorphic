@@ -11,7 +11,7 @@ revision=$(git -C "$root" rev-parse HEAD)
 seed=51a7c3d9
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT HUP INT TERM
-receipt_dir=${HOLOMORPHIC_SEMANTIC_RECEIPT_DIR:-"$scratch"}
+receipt_dir=${HOLOMORPHIC_SEMANTIC_RECEIPT_DIR:-"$scratch/receipts"}
 mkdir -p "$receipt_dir"
 receipt="$receipt_dir/holomorphic-semantic-mutants.tsv"
 printf 'case_id\tsource_revision\tmutant_source_sha256\told_smoke\tindependent_semantics\tseed\tevidence_layer\n' > "$receipt"
@@ -42,14 +42,18 @@ build_and_test() {
             exit 1
         }
     else
+        status=$?
         semantic=KILLED
-        # An expected mutant is killed only by a numerical disagreement.
-        # A compile failure, crash, missing executable or bad reference is not a kill.
-        grep -Fq 'SEMANTIC-MISMATCH case=' "$scratch/$case_id-semantic.log" || {
-            echo "MUTANT-NOT-SEMANTICALLY-KILLED case=$case_id" >&2
-            cat "$scratch/$case_id-semantic.log" >&2
+        # Exit 1 belongs to a completed numerical comparison. Exit 2 means
+        # an invalid oracle. An earlier mismatch cannot excuse an aborted run.
+        log="$scratch/$case_id-semantic.log"
+        mismatches=$(grep -c '^SEMANTIC-MISMATCH case=' "$log" || true)
+        if [ "$status" -ne 1 ] || [ "$mismatches" -lt 1 ] ||
+           [ "$(tail -n 1 "$log")" != "SEMANTIC-FAILURES count=$mismatches seed=$seed" ]; then
+            echo "MUTANT-NOT-SEMANTICALLY-KILLED case=$case_id exit=$status" >&2
+            cat "$log" >&2
             exit 1
-        }
+        fi
     fi
     if [ "$semantic" != "$expected" ]; then
         echo "MUTATION-EXPECTATION-MISMATCH case=$case_id expected=$expected observed=$semantic" >&2
